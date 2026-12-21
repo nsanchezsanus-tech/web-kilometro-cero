@@ -16,8 +16,24 @@
   to = "/sobre-mi/#adversidad"
   status = 301
 [[redirects]]
-  from = "/:pagina.html"
-  to = "/:pagina/"
+  from = "/retos.html"
+  to = "/retos/"
+  status = 301
+[[redirects]]
+  from = "/dia-a-dia.html"
+  to = "/dia-a-dia/"
+  status = 301
+[[redirects]]
+  from = "/habitos.html"
+  to = "/sobre-mi/#habitos"
+  status = 301
+[[redirects]]
+  from = "/adversidad.html"
+  to = "/sobre-mi/#adversidad"
+  status = 301
+[[redirects]]
+  from = "/index.html"
+  to = "/"
   status = 301
 [[redirects]]
   from = "/img/retos/*"
