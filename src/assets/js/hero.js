@@ -1,7 +1,7 @@
 /**
  * HÉROE: conecta el personaje con el cursor, el saludo y el sonido.
  * Dos modos (se elige en src/data/site.json → personaje.modo):
- *   "3d"    → personaje en tiempo real (character.js). Por defecto.
+ *   "pixel" → avatar pixel art en tiempo real (character.js). Por defecto.
  *   "video" → vídeo de un giro de cabeza que se "rebobina" según el cursor
  *             (como la plantilla original). Útil si un día generas tu
  *             personaje con IA o en Blender: ver skill /cambiar-personaje.
@@ -23,7 +23,7 @@ export async function initHero() {
       const { createCharacter } = await import('./character.js');
       personaje = createCharacter(lienzo, { palette: { rim: '#fff1d6' } });
     } catch (err) {
-      console.warn('WebGL no disponible, se oculta el personaje', err);
+      console.warn('No se pudo cargar el personaje, se oculta', err);
       lienzo.remove();
       return;
     }
@@ -90,6 +90,19 @@ export async function initHero() {
   addEventListener('pointermove', (e) => mueve(e.clientX, e.clientY), { passive: true });
   addEventListener('touchmove', (e) => { const t = e.touches[0]; t && mueve(t.clientX, t.clientY); }, { passive: true });
   lienzo.addEventListener('click', () => personaje.wave());
+
+  // ---------- Rueda del ratón / scroll: sale corriendo ----------
+  // Hacia abajo corre a la derecha, hacia arriba a la izquierda.
+  // Al parar vuelve trotando al centro.
+  const corre = (dir) => { personaje.run?.(dir); haSaludado = false; programaSaludo(); };
+  addEventListener('wheel', (e) => { if (e.deltaY) corre(Math.sign(e.deltaY)); }, { passive: true });
+  let ultimoY = scrollY;
+  addEventListener('scroll', () => {
+    const d = scrollY - ultimoY;
+    ultimoY = scrollY;
+    if (d) corre(Math.sign(d));
+  }, { passive: true });
+
   programaSaludo();
 }
 
@@ -106,6 +119,7 @@ function createVideoCharacter(contenedor, video) {
   const api = { onWave: null };
   api.lookAt = (x) => { objetivo = Math.min(1, Math.max(0, x / innerWidth)); };
   api.wave = () => { api.onWave && api.onWave(); };
+  api.run = () => {}; // en modo vídeo no corre
   (function bucle() {
     actual += (objetivo - actual) * 0.12;
     if (v.duration && Math.abs(v.currentTime - actual * v.duration) > 0.02) v.currentTime = actual * v.duration;

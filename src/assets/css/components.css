@@ -123,21 +123,18 @@ a:hover > .flecha svg + svg, button:hover > .flecha svg + svg,
 .sonido .onda { opacity: 0; transition: opacity var(--rapido); }
 .sonido[aria-pressed="true"] .onda { opacity: 1; }
 .heroe__titulo { font-size: clamp(2.5rem, 5vw, 5.6rem); }
-/* Truco de fusión "difference": texto amarillo que se ve NEGRO sobre el
-   fondo amarillo y AMARILLO sobre la camiseta negra. Legible siempre. */
-.funde { color: var(--amarillo); mix-blend-mode: difference; }
 .heroe__lado { display: grid; gap: 20px; justify-items: start; font-weight: 600; }
 
 .bocadillo {
   position: absolute; z-index: 3; left: 50%; top: 24%;
-  padding: 12px 20px; border-radius: 22px 22px 22px 4px;
+  padding: 12px 20px; border-radius: 22px 22px 4px 22px; /* pico hacia la cara */
   background: var(--crema); color: var(--negro);
   font-weight: 900; font-size: clamp(1.1rem, 2vw, 1.6rem); text-transform: uppercase; letter-spacing: -0.02em;
   box-shadow: 0 14px 40px rgb(0 0 0 / 0.18);
-  transform: translate(-260%, 20px) scale(0.4); opacity: 0; pointer-events: none;
+  transform: translate(-200%, 20px) scale(0.4); opacity: 0; pointer-events: none;
   transition: transform 0.5s var(--ease-rebote), opacity 0.3s;
 }
-.bocadillo.visible { opacity: 1; transform: translate(-235%, 0) scale(1); }
+.bocadillo.visible { opacity: 1; transform: translate(-180%, 0) scale(1); }
 
 @media (max-width: 900px) {
   .heroe { height: 100svh; min-height: 600px; }

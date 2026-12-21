@@ -40,7 +40,6 @@ export function layout({ site, ruta, titulo, descripcion, contenido, imagen, tem
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/components.css">
-<script type="importmap">{"imports":{"three":"/assets/vendor/three.module.min.js"}}</script>
 <script type="module" src="/assets/js/main.js"></script>
 <script type="application/json" id="config-sitio">${JSON.stringify(configPublica)}</script>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}

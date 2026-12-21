@@ -1,6 +1,6 @@
 /**
  * UN SOLO ARCHIVO — genera la home como un único .html autosuficiente
- * (CSS, tipografía, imágenes, three.js y el personaje dentro).
+ * (CSS, tipografía, imágenes y el personaje dentro).
  *   npm run un-archivo  →  dist-un-archivo/kilometro-cero.html
  * Los enlaces a otras páginas apuntan a la web publicada.
  */
@@ -27,11 +27,10 @@ for (const [m, ruta] of [...css.matchAll(/url\("(\/assets\/[^"]+)"\)/g)]) css = 
 html = html.replace(/<link rel="stylesheet"[^>]*>\n?/g, '').replace(/<link rel="preload"[^>]*>\n?/, '');
 html = html.replace('</head>', `<style>\n${css}</style>\n</head>`);
 
-// 2. JavaScript empaquetado (three.js incluido) en un único módulo
+// 2. JavaScript empaquetado en un único módulo
 const js = await esbuild({
   entryPoints: [join(RAIZ, 'src/assets/js/main.js')],
   bundle: true, minify: true, format: 'esm', write: false, target: 'es2020',
-  alias: { three: join(RAIZ, 'src/assets/vendor/three.module.min.js') },
 });
 html = html.replace(/<script type="importmap">[\s\S]*?<\/script>\n?/, '')
   .replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">${js.outputFiles[0].text.replace(/<\/script/g, '<\\/script')}</script>`);

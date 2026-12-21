@@ -1,11 +1,11 @@
-# Kilómetro Cero — web con personaje 3D
+# Kilómetro Cero — web con avatar pixel art
 
-Web personal estática con un personaje 3D (tú en dibujo animado) que sigue el cursor, saluda si te quedas quieto 4 segundos y un cursor difuso con 7 estados. Sin frameworks ni dependencias en producción.
+Web personal estática con tu avatar pixel art (el mismo de los reels) que sigue el cursor con la mirada, saluda si te quedas quieto 4 segundos, corre al hacer scroll y un cursor difuso con 7 estados. Sin frameworks ni dependencias en producción.
 
 ## Arrancar
 
 ```bash
-npm install          # solo instala three.js para poder actualizarlo
+npm install          # herramientas de desarrollo (esbuild para la versión en un archivo)
 npm run dev          # http://localhost:4321 — se regenera al guardar
 npm run revisar      # build + revisión de enlaces, alt, SEO
 npm run build        # genera dist/ (lo que se publica)
@@ -31,13 +31,14 @@ src/
     css/tokens.css   colores, tipografía, espaciados (la marca entera)
     css/base.css     reset, estilos de texto, temas de sección
     css/components.css  cada componente comentado
-    js/character.js  el personaje 3D (Three.js)
+    js/character.js  el avatar pixel art (canvas 2D, sprites incrustados)
     js/hero.js       conecta personaje + cursor + saludo + sonido
     js/cursor.js     cursor difuso de 7 estados
     js/interactions.js  scroll, contadores, FAQ, cookies
-    img/ fonts/ files/ vendor/
+    img/ fonts/ files/
 scripts/
-  build.mjs  dev.mjs  revisar.mjs
+  build.mjs  dev.mjs  revisar.mjs  un-archivo.mjs
+  personaje/generar-sprites-web.py  dibuja los fotogramas del avatar (Python + Pillow)
 docs/        este archivo, guía de aprendizaje y contexto de marca
 .claude/skills/  "habilidades" para que Claude mantenga la web por ti
 netlify.toml  build + redirecciones de las URLs antiguas
@@ -76,4 +77,4 @@ Antes de cambiar el dominio de producción, prueba la vista previa de despliegue
 
 ## Versión en un solo archivo
 
-`npm run un-archivo` genera `dist-un-archivo/kilometro-cero.html`: la home completa (CSS, fuentes, fotos, three.js y personaje) en un único .html que se abre con doble clic. Los enlaces a otras páginas apuntan a la web publicada. No se edita a mano: se regenera desde `src/`.
+`npm run un-archivo` genera `dist-un-archivo/kilometro-cero.html`: la home completa (CSS, fuentes, fotos y personaje) en un único .html que se abre con doble clic. Los enlaces a otras páginas apuntan a la web publicada. No se edita a mano: se regenera desde `src/`.

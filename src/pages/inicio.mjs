@@ -16,17 +16,17 @@ export default function ({ site, retos, pilares, faq }) {
   <div class="heroe__contenido">
     <div class="contenedor heroe__rejilla">
       <div>
-        <div class="heroe__estado t-label funde">
+        <div class="heroe__estado t-label">
           <span class="punto-vivo">Salúdale. Te está mirando.</span>
           <button class="sonido t-label" type="button" data-sonido aria-pressed="false">
             <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 6h3l4-3v10L5 10H2z" fill="currentColor"/><path class="onda" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.6a6 6 0 0 1 0 8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             <span data-sonido-texto>Sonido off</span>
           </button>
         </div>
-        <h1 class="t-h1 heroe__titulo funde">${lineas(['El punto de partida', 'que lo cambió todo.'], 0.1)}</h1>
+        <h1 class="t-h1 heroe__titulo">${lineas(['El punto de partida', 'que lo cambió todo.'], 0.1)}</h1>
       </div>
       <div class="heroe__lado revela" style="--retardo:.3s">
-        <p class="funde">Retos de trail, bici y maratón, hábitos, mentalidad y emprendimiento. El proceso real, contado sin filtros.</p>
+        <p>Retos de trail, bici y maratón, hábitos, mentalidad y emprendimiento. El proceso real, contado sin filtros.</p>
         ${boton({ href: '#newsletter', texto: 'Empieza tu km 0' })}
       </div>
     </div>

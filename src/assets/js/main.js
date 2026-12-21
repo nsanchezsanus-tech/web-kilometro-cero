@@ -15,7 +15,7 @@ initFaq();
 initCursor();
 initCookies(config.googleAnalyticsId);
 
-// El personaje 3D solo se descarga en la home (three.js pesa ~170 KB gzip)
+// El personaje solo se descarga en la home
 if (document.querySelector('[data-heroe-lienzo]')) {
   import('./hero.js').then((m) => m.initHero());
 }

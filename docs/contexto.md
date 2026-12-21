@@ -16,6 +16,6 @@ Frases propias que se pueden reutilizar: "No hace falta saber a dónde vas para 
 - Colores: negro `#0e0d0c`, crema `#faf5ea`, amarillo `#f0a828` (acento y héroe), amarillo profundo `#c97e1b`.
 - Tipografía: Montserrat (autoalojada). Titulares 900 en mayúsculas, tracking negativo.
 - Símbolo: el logo-círculo con punto y trazo (en `componentes.mjs → logo()`).
-- Personaje: Nacho en dibujo animado 3D (pelo rizado oscuro, barba de tres días, camiseta negra, aro en la oreja izquierda, tira de mochila).
+- Personaje: avatar pixel art de Nacho, el mismo de los reels (pelo rizado oscuro, barba de tres días, camiseta negra, micro en la mano). 56×120 píxeles, escala entera.
 
 **Técnica:** web estática generada con Node sin dependencias (`scripts/build.mjs`), alojada en Netlify. Formularios: Buttondown (newsletter) y Netlify Forms (contacto). Analítica: GA4 solo con consentimiento.

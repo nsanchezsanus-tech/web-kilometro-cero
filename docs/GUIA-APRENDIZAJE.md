@@ -17,19 +17,18 @@ Cada `<section data-tema="negro|amarillo|crema">` define fondo y texto. El curso
 ## 5. Botón con flecha rodante → `.boton` y `.flecha` en `components.css`
 Dos flechas superpuestas: al hacer hover una sale por arriba a la derecha y la otra entra desde abajo a la izquierda. El texto hace lo mismo duplicándose con `::after { content: attr(data-texto) }`.
 
-## 6. Titular legible sobre cualquier fondo → `.funde`
-`mix-blend-mode: difference` con texto amarillo: sobre fondo amarillo da negro, sobre la camiseta negra da amarillo. Para que funcione, el contenedor no puede crear su propio "stacking context" (por eso `.heroe__contenido` no lleva `z-index`).
+## 6. Titular sobre el personaje
+El personaje calcula dónde poner los pies a partir de la posición de la línea "Salúdale…" (`getBoundingClientRect`), así nunca pisa el texto, mida lo que mida la pantalla.
 
 ## 7. Cursor personalizado → `cursor.js`
 Un `div` fijo que sigue al ratón con inercia (`posición += (destino - posición) * 0.22` cada fotograma). Se estira según la velocidad (escala en la dirección del movimiento) y su estado sale de `closest()` sobre el elemento que hay debajo.
 
-## 8. El personaje 3D → `character.js` (lo más avanzado)
-- **Escena:** cámara + luces (principal, relleno y dos de contorno) + entorno `RoomEnvironment` para reflejos suaves.
-- **Modelado con primitivas:** la cabeza es una esfera deformada (`deformHead`), el pelo son ~800 rizos con `InstancedMesh` (una sola llamada de dibujo para todos).
-- **Barba:** no es geometría, se pinta en un `<canvas>` que se usa como textura. Las coordenadas UV de una esfera son longitud/latitud, por eso la función `beard(dphi, theta)` trabaja en ángulos.
-- **Seguir el cursor:** se proyecta la cabeza a la pantalla, se calcula la distancia al ratón y se gira el cuello con amortiguación (`damp`). Los ojos van más rápido que la cabeza: eso es lo que lo hace parecer vivo.
-- **Parpadeo y saludo:** pequeñas máquinas de estado con temporizadores dentro de `tick()`.
-- **Rendimiento:** deja de renderizar cuando el héroe no se ve (`IntersectionObserver`) y three.js solo se descarga en la home (`import()` dinámico en `main.js`).
+## 8. El avatar pixel art → `character.js`
+- **Hoja de sprites:** 7 fotogramas de 56×120 en fila (quieto, saludo×2, carrera×4) dibujados píxel a píxel por `scripts/personaje/generar-sprites-web.py` e incrustados como PNG en base64 (~3 KB).
+- **Componer y escalar:** cada fotograma se monta en un canvas pequeño a tamaño real y se pinta ampliado con `imageSmoothingEnabled = false` y escala entera: así los píxeles salen nítidos.
+- **Ojos y boca encima:** se repintan cada fotograma para que mire al cursor, parpadee y "hable" al saludar. Es más barato que dibujar un fotograma por dirección de mirada.
+- **Carrera:** la rueda o el scroll llaman a `run(dir)`; corre mientras sigas, levanta polvo en cada zancada y vuelve trotando al centro.
+- **Rendimiento:** deja de dibujar cuando el héroe no se ve (`IntersectionObserver`) y solo se carga en la home (`import()` dinámico en `main.js`).
 
 ## 9. SEO y legales
 `layout.mjs` genera título, descripción, canonical, Open Graph y JSON-LD por página; `build.mjs` crea `sitemap.xml` y `robots.txt`. Google Analytics solo se carga si aceptas cookies.
@@ -37,4 +36,4 @@ Un `div` fijo que sigue al ratón con inercia (`posición += (destino - posició
 ## Retos para practicar
 1. Fácil: cambia el amarillo por otro color en `tokens.css` y mira qué pasa.
 2. Medio: añade una sección "Próximo reto" a la home leyendo un nuevo `proximo.json`.
-3. Difícil: añade una gorra al personaje en `character.js` (pista: `SphereGeometry` con `thetaLength` para la copa y un `CylinderGeometry` aplastado para la visera, dentro del grupo `head`).
+3. Difícil: añade una gorra al avatar (pista: una función `gorra(p)` en `generar-sprites-web.py` que pinte rectángulos sobre el pelo, llámala desde `build()`, regenera y pega el nuevo base64 en `SPRITES`).
