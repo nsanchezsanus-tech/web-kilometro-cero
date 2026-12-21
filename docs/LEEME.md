@@ -73,3 +73,7 @@ Antes de cambiar el dominio de producción, prueba la vista previa de despliegue
 - `site.json → agencia.url`: la web de la agencia.
 - `site.json → personaje.audioSaludo`: si grabas un "¡Hola!" con tu voz (mp3 en `src/assets/audio/`), sonará en vez del sintetizado.
 - `faq.json`: respuestas redactadas a partir de tus textos: revísalas con tu voz.
+
+## Versión en un solo archivo
+
+`npm run un-archivo` genera `dist-un-archivo/kilometro-cero.html`: la home completa (CSS, fuentes, fotos, three.js y personaje) en un único .html que se abre con doble clic. Los enlaces a otras páginas apuntan a la web publicada. No se edita a mano: se regenera desde `src/`.
