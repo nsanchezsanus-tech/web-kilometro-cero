@@ -1,0 +1,53 @@
+# Netlify: construye con Node y publica /dist (tu web actual ya está en Netlify)
+[build]
+  command = "node scripts/build.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# --- Las URLs de la web antigua siguen funcionando (SEO y enlaces compartidos) ---
+[[redirects]]
+  from = "/habitos"
+  to = "/sobre-mi/#habitos"
+  status = 301
+[[redirects]]
+  from = "/adversidad"
+  to = "/sobre-mi/#adversidad"
+  status = 301
+[[redirects]]
+  from = "/:pagina.html"
+  to = "/:pagina/"
+  status = 301
+[[redirects]]
+  from = "/img/retos/*"
+  to = "/assets/img/retos/:splat"
+  status = 301
+[[redirects]]
+  from = "/files/*"
+  to = "/assets/files/:splat"
+  status = 301
+[[redirects]]
+  from = "/img/share.png"
+  to = "/assets/img/compartir.png"
+  status = 301
+[[redirects]]
+  from = "https://kilometrocero.netlify.app/*"
+  to = "https://kilometrocero.online/:splat"
+  status = 301
+  force = true
+
+# --- Caché larga para recursos estáticos ---
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+[[headers]]
+  for = "/assets/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

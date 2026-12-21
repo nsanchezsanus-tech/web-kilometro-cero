@@ -1,0 +1,41 @@
+{
+  "nombre": "Kilómetro Cero",
+  "autor": "Nacho",
+  "url": "https://kilometrocero.online",
+  "tagline": "El punto de partida que lo cambió todo.",
+  "descripcion": "Kilómetro Cero: mentalidad, hábitos, retos deportivos y emprendimiento. El proceso real, contado sin filtros. Suscríbete a la newsletter.",
+  "idioma": "es",
+  "googleAnalyticsId": "G-S5MJEW8DH7",
+  "buttondownUsuario": "kilometrocero",
+  "redes": {
+    "instagram": "",
+    "tiktok": "",
+    "youtube": "",
+    "linkedin": "",
+    "strava": ""
+  },
+  "agencia": {
+    "nombre": "Podium Agency",
+    "url": "",
+    "resumen": "Mi agencia: webs y contenido para negocios del sector deporte."
+  },
+  "personaje": {
+    "modo": "3d",
+    "segundosParaSaludar": 4,
+    "video": {
+      "escritorio": "/assets/video/personaje-escritorio.mp4",
+      "movil": "/assets/video/personaje-movil.mp4"
+    },
+    "audioSaludo": ""
+  },
+  "colores": {
+    "negro": "#0e0d0c",
+    "negroSuave": "#19170f",
+    "crema": "#faf5ea",
+    "cremaApagada": "#f1e9d8",
+    "amarillo": "#f0a828",
+    "amarilloProfundo": "#c97e1b",
+    "textoClaro": "#f5efe1",
+    "textoOscuro": "#1a1917"
+  }
+}

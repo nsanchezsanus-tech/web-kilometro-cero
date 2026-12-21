@@ -1,0 +1,17 @@
+{
+  "name": "web-kilometro-cero",
+  "version": "1.0.0",
+  "description": "Web personal de Kilómetro Cero con personaje 3D",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "vendor": "cp node_modules/three/build/three.module.min.js src/assets/vendor/ && cp node_modules/three/examples/jsm/environments/RoomEnvironment.js src/assets/vendor/addons/",
+    "revisar": "node scripts/revisar.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "three": "^0.170.0"
+  },
+  "private": true,
+  "type": "module"
+}

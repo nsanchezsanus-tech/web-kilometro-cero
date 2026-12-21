@@ -1,0 +1,75 @@
+# Kilómetro Cero — web con personaje 3D
+
+Web personal estática con un personaje 3D (tú en dibujo animado) que sigue el cursor, saluda si te quedas quieto 4 segundos y un cursor difuso con 7 estados. Sin frameworks ni dependencias en producción.
+
+## Arrancar
+
+```bash
+npm install          # solo instala three.js para poder actualizarlo
+npm run dev          # http://localhost:4321 — se regenera al guardar
+npm run revisar      # build + revisión de enlaces, alt, SEO
+npm run build        # genera dist/ (lo que se publica)
+```
+
+Requisito: Node 20 o superior.
+
+## Estructura
+
+```
+src/
+  data/            ← EL CONTENIDO (edita aquí, no en el HTML)
+    site.json        nombre, URL, redes, agencia, ajustes del personaje
+    retos.json       los retos (cada uno genera /retos/<slug>/)
+    notas.json       entradas de "Día a día" (tema "emprendimiento" → sale también en /emprendimiento/)
+    pilares.json     los 5 bloques de "Qué encontrarás"
+    habitos.json     hábitos de /sobre-mi/
+    adversidad.json  bloques de mentalidad de /sobre-mi/
+    faq.json         preguntas frecuentes de la home
+  pages/           ← una función por página que devuelve su HTML
+  templates/       ← layout común + componentes reutilizables
+  assets/
+    css/tokens.css   colores, tipografía, espaciados (la marca entera)
+    css/base.css     reset, estilos de texto, temas de sección
+    css/components.css  cada componente comentado
+    js/character.js  el personaje 3D (Three.js)
+    js/hero.js       conecta personaje + cursor + saludo + sonido
+    js/cursor.js     cursor difuso de 7 estados
+    js/interactions.js  scroll, contadores, FAQ, cookies
+    img/ fonts/ files/ vendor/
+scripts/
+  build.mjs  dev.mjs  revisar.mjs
+docs/        este archivo, guía de aprendizaje y contexto de marca
+.claude/skills/  "habilidades" para que Claude mantenga la web por ti
+netlify.toml  build + redirecciones de las URLs antiguas
+```
+
+## Páginas
+
+| Ruta | Qué es |
+|---|---|
+| `/` | Héroe con personaje, declaración, retos destacados, marquesina, pilares, cifras, cita, FAQ, newsletter |
+| `/retos/` y `/retos/<slug>/` | Listado + estudio de caso de cada reto (se generan desde `retos.json`) |
+| `/sobre-mi/` | Historia, mentalidad (`#adversidad`) y hábitos (`#habitos`) |
+| `/dia-a-dia/` | Notas cortas |
+| `/emprendimiento/` | La agencia y lo que te llevas del deporte |
+| `/contacto/` → `/gracias/` | Formulario (Netlify Forms) |
+| `/sistema-diseno/` | Colores, textos y componentes en vivo (noindex) |
+| `/404` | Página de error |
+
+Las URLs antiguas (`/habitos`, `/adversidad`, `/retos.html`, `/img/retos/...`, `/files/...`) redirigen con 301 a las nuevas: no pierdes SEO ni enlaces compartidos.
+
+## Publicar en Netlify (tu web actual ya está allí)
+
+1. Sube esta carpeta a un repositorio de GitHub.
+2. En Netlify → tu sitio → *Site configuration → Build & deploy → Link repository*.
+3. Netlify lee `netlify.toml`: build `node scripts/build.mjs`, publica `dist`.
+4. En *Forms* activa la detección de formularios para que funcione el de contacto.
+
+Antes de cambiar el dominio de producción, prueba la vista previa de despliegue (deploy preview).
+
+## Pendiente de rellenar (no lo he inventado)
+
+- `site.json → redes`: tus perfiles (Instagram, Strava…). Los vacíos no se muestran.
+- `site.json → agencia.url`: la web de la agencia.
+- `site.json → personaje.audioSaludo`: si grabas un "¡Hola!" con tu voz (mp3 en `src/assets/audio/`), sonará en vez del sintetizado.
+- `faq.json`: respuestas redactadas a partir de tus textos: revísalas con tu voz.
