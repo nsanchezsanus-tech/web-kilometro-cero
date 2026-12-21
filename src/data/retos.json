@@ -122,5 +122,37 @@
       "La carrera más dura hasta la fecha: 30 kilómetros y 2.200 metros positivos. Después de estar dos meses parado por un esguince bastante fuerte, preparar una carrera así en solo mes y medio fue un verdadero reto. Muchos miedos, muchas dudas, no sentirme seguro. Entrenos muy sufridos, con bastante calor, para que mis piernas volvieran a acumular kilómetros y desnivel de montaña. Sabía que no llegaba al 100%, pero si tenía un 70%, iba a darlo todo.",
       "En carrera, al kilómetro 20 ya llevaba 1.000 metros positivos, y me quedaban otros 1.000 en solo 6 kilómetros: en esa subida las piernas iban cargadas y subí como pude, y en la bajada se me agarraron los gemelos y tuve que parar. Pero la cabeza estaba bien, así que tocaba bajar la montaña y llegar a meta. Nunca había hecho tantos kilómetros ni tanto desnivel, así que acabé muy contento de haberla terminado."
     ]
+  },
+  {
+    "numero": 9,
+    "slug": "trail-solidari-2026",
+    "titulo": "Trail Solidari 2026",
+    "etiquetas": [
+      "Trail",
+      "30K",
+      "1.000 m+"
+    ],
+    "imagen": "/assets/img/retos/reto-09-trail-solidari-2026.jpg",
+    "alt": "A la derecha, con gorra, abrazado a otros tres corredores; todos con la camiseta rosa de Global Athletes y el dorsal puesto, en un sendero del Trail Solidari",
+    "destacado": false,
+    "parrafos": [
+      "Primero llegó el Trail Solidari: 30 kilómetros y 1.000 metros positivos que terminé en 3:12. Después vendría la Maratón de Valencia."
+    ],
+    "encuadre": "88% 50%"
+  },
+  {
+    "numero": 10,
+    "slug": "maraton-valencia-2026",
+    "titulo": "Maratón de Valencia 2026",
+    "etiquetas": [
+      "Asfalto",
+      "42K"
+    ],
+    "imagen": "/assets/img/retos/reto-10-maraton-valencia-2026.jpg",
+    "alt": "Selfie con el pulgar arriba tras cruzar la meta de la Maratón de Valencia 2026, con camiseta amarilla y gorra, y la Ciudad de las Artes y las Ciencias al fondo",
+    "destacado": false,
+    "parrafos": [
+      "Volví a la Maratón de Valencia y la terminé en 3:07, después de haber corrido el Trail Solidari: 30 kilómetros y 1.000 metros positivos."
+    ]
   }
 ]

@@ -47,7 +47,7 @@ ${newsletter(site)}`,
 </section>
 <section class="seccion" data-tema="crema">
   <div class="contenedor caso">
-    <figure class="caso__media revela"><img src="${r.imagen}" alt="${esc(r.alt)}" width="900" height="1200"></figure>
+    <figure class="caso__media revela"><img src="${r.imagen}" alt="${esc(r.alt)}"${r.encuadre ? ` style="object-position:${esc(r.encuadre)}"` : ''} width="900" height="1200"></figure>
     <div>
       <dl class="caso__meta revela">
         <div><dt class="t-label">Reto</dt><dd>${n} / ${String(ordenados.length).padStart(2, '0')}</dd></div>

@@ -35,7 +35,7 @@ export function tarjetaReto(r, i = 0) {
   const n = String(r.numero).padStart(2, '0');
   return `<a class="tarjeta-reto revela" style="--retardo:${(i % 3) * 0.08}s" href="/retos/${r.slug}/" data-cursor="ver" data-cursor-texto="VER">
     <div class="tarjeta-reto__media">
-      <img src="${r.imagen}" alt="${esc(r.alt)}" loading="lazy" decoding="async" width="900" height="1125">
+      <img src="${r.imagen}" alt="${esc(r.alt)}"${r.encuadre ? ` style="object-position:${esc(r.encuadre)}"` : ''} loading="lazy" decoding="async" width="900" height="1125">
       <span class="tarjeta-reto__num t-label">Reto ${n}</span>
     </div>
     <div class="tarjeta-reto__info">
