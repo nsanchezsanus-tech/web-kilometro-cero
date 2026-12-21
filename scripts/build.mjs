@@ -5,10 +5,14 @@
  * 1. Lee los datos de src/data/*.json
  * 2. Cada archivo de src/pages/ devuelve una lista de páginas
  * 3. Las envuelve en el layout y las escribe como /ruta/index.html
- * 4. Copia src/assets tal cual y genera sitemap.xml + robots.txt
+ * 4. Copia src/assets y genera sitemap.xml + robots.txt
+ * 5. Pone ?v=<huella> a los JS y CSS (y a los import entre módulos). Netlify
+ *    deja que el navegador los guarde 7 días: sin la huella, tras publicar
+ *    un cambio el navegador podría mezclar archivos viejos y nuevos.
  */
 import { readFile, writeFile, mkdir, cp, rm, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,8 +41,25 @@ export async function build() {
   await mkdir(DIST, { recursive: true });
   await cp(join(SRC, 'assets'), join(DIST, 'assets'), { recursive: true });
 
+  // Huella de versión: cambia en cuanto cambia cualquier JS o CSS
+  const huella = createHash('sha1');
+  const codigo = [];
+  for (const dir of ['js', 'css']) {
+    for (const f of (await readdir(join(DIST, 'assets', dir))).sort()) {
+      const ruta = join(DIST, 'assets', dir, f);
+      const txt = await readFile(ruta, 'utf8');
+      huella.update(f).update(txt);
+      if (dir === 'js') codigo.push([ruta, txt]);
+    }
+  }
+  const VERSION = huella.digest('hex').slice(0, 10);
+  for (const [ruta, txt] of codigo) {
+    await writeFile(ruta, txt.replace(/(['"])(\.\/[\w-]+\.js)\1/g, `$1$2?v=${VERSION}$1`));
+  }
+
   for (const p of paginas) {
-    let html = layout({ site: datos.site, ...p });
+    let html = layout({ site: datos.site, ...p })
+      .replace(/"(\/assets\/(?:js|css)\/[\w-]+\.(?:js|css))"/g, `"$1?v=${VERSION}"`);
     if (p.noindex) html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">');
     const archivo = p.archivo || join(p.ruta, 'index.html');
     const destino = join(DIST, archivo);
