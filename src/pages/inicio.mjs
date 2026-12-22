@@ -17,7 +17,7 @@ export default function ({ site, retos, pilares, faq }) {
     <div class="contenedor heroe__rejilla">
       <div>
         <div class="heroe__estado t-label">
-          <span class="punto-vivo">Salúdale. Te está mirando.</span>
+          <span class="punto-vivo">Salúdale. Haz scroll y corre.</span>
           <button class="sonido t-label" type="button" data-sonido aria-pressed="false">
             <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 6h3l4-3v10L5 10H2z" fill="currentColor"/><path class="onda" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.6a6 6 0 0 1 0 8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             <span data-sonido-texto>Sonido off</span>
