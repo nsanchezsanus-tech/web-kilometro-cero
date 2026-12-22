@@ -11,9 +11,10 @@
  * junta las dos mitades y pinta al personaje sobre el amarillo del héroe.
  *
  * Mirar al cursor: el vídeo no gira la cabeza, así que el shader deforma
- * la imagen hacia el ratón: primero los ojos (las pupilas se desplazan
- * dentro de cada ojo) y, algo menos, la cara entera dentro del contorno
- * de la cabeza. Los ojos van por delante, como al mirar de verdad.
+ * la imagen hacia el ratón en tres capas: la cabeza entera (con el pelo)
+ * se inclina y se desplaza girando sobre el cuello, la cara se mueve dentro
+ * del contorno y las pupilas dentro de cada ojo. Los ojos van por delante
+ * y la cabeza llega la última, como al mirar de verdad.
  * Solo en el vídeo "quieto".
  *
  * Misma API que antes: lookAt(x,y) · wave() · run(dir) · onWave · dispose()
@@ -34,7 +35,10 @@ const CAJA = { arriba: 0.055, pies: 0.95 };
 // Cabeza en el vídeo "quieto" (proporción del fotograma; radio en altos de fotograma)
 const CABEZA = { x: 0.488, y: 0.15, radio: 0.095 };
 const OJOS = { izq: 0.453, der: 0.530, y: 0.157, radio: 0.022 };
-const GIRO = 0.016;      // cuánto se desplaza la cara hacia el cursor (más = gira más)
+const GIRO = 0.02;       // cuánto se desplaza la cara hacia el cursor (más = gira más)
+const CUELLO = { y: 0.235, radio: 0.16 };  // bisagra de la cabeza y alcance (pelo incluido)
+const INCLINA = 0.09;    // radianes que se inclina la cabeza hacia el cursor (~5°)
+const DESPLAZA = 0.014;  // cuánto se desplaza la cabeza entera hacia el cursor
 const MIRADA = 0.009;    // cuánto se mueven además las pupilas dentro del ojo
 const TAMANO = 1.3;      // 1 = cabe justo encima de "Salúdale…"; más = más grande y los pies pasan por detrás del titular
 const SOLAPE = -4;       // px que los pies bajan sobre la línea "Salúdale…" (negativo = se quedan encima)
@@ -74,12 +78,23 @@ export function createCharacter(container) {
   const vs = `attribute vec2 p; uniform vec4 r; varying vec2 uv;
     void main(){ uv = p; vec2 q = r.xy + p * r.zw; gl_Position = vec4(q.x*2.0-1.0, 1.0-q.y*2.0, 0.0, 1.0); }`;
   const fs = `precision mediump float; uniform sampler2D t; uniform float a; uniform float flip;
-    uniform vec2 mira; uniform vec2 miraOjos; uniform vec4 cabeza; uniform vec4 ojos; varying vec2 uv;
+    uniform vec2 mira; uniform vec2 miraOjos; uniform vec4 cabeza; uniform vec4 ojos;
+    uniform vec4 giroCabeza; uniform vec2 cuello; varying vec2 uv;
     float caida(vec2 q, vec2 c, float r, float asp){ float k = 1.0 - smoothstep(0.0, 1.0, length(vec2((q.x - c.x) * asp, q.y - c.y)) / r); return k * k; }
     void main(){ float u = flip > 0.5 ? 1.0 - uv.x : uv.x;
       vec2 q = vec2(u, uv.y);
       // cabeza = (centro x, centro y, radio, ancho/alto del fotograma)
       // ojos = (x ojo izq, x ojo der, y, radio); se calcula todo sobre el punto original
+      // 1) cabeza entera: gira sobre el cuello (giroCabeza = desplazamiento x, y, ángulo)
+      float asp = cabeza.w;
+      vec2 piv = vec2(cabeza.x, cuello.x);
+      float wc = (1.0 - smoothstep(cuello.x - 0.03, cuello.x + 0.02, q.y))
+               * (1.0 - smoothstep(0.6, 1.0, abs(q.x - piv.x) * asp / cuello.y));
+      vec2 p = vec2((q.x - piv.x) * asp, q.y - piv.y);
+      float an = -giroCabeza.z * wc; float cs = cos(an), sn = sin(an);
+      p = vec2(cs * p.x - sn * p.y, sn * p.x + cs * p.y);
+      q = vec2(piv.x + p.x / asp, piv.y + p.y) - giroCabeza.xy * wc;
+      // 2) cara dentro de la cabeza y 3) pupilas dentro de cada ojo
       vec2 q0 = q;
       q -= mira * caida(q0, cabeza.xy, cabeza.z, cabeza.w);
       q -= miraOjos * (caida(q0, vec2(ojos.x, ojos.z), ojos.w, cabeza.w) + caida(q0, vec2(ojos.y, ojos.z), ojos.w, cabeza.w));
@@ -106,6 +121,8 @@ export function createCharacter(container) {
   const uCabeza = gl.getUniformLocation(prog, 'cabeza');
   const uOjos = gl.getUniformLocation(prog, 'ojos');
   const uMiraOjos = gl.getUniformLocation(prog, 'miraOjos');
+  const uGiroCabeza = gl.getUniformLocation(prog, 'giroCabeza');
+  const uCuello = gl.getUniformLocation(prog, 'cuello');
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const textura = () => {
@@ -163,6 +180,9 @@ export function createCharacter(container) {
     gl.uniform4f(uCabeza, CABEZA.x, CABEZA.y, CABEZA.radio, v.videoWidth / altoFot);
     gl.uniform2f(uMira, conMirada ? mira.x * GIRO : 0, conMirada ? mira.y * GIRO * 0.6 : 0);
     gl.uniform4f(uOjos, OJOS.izq, OJOS.der, OJOS.y, OJOS.radio);
+    gl.uniform2f(uCuello, CUELLO.y, CUELLO.radio);
+    gl.uniform4f(uGiroCabeza, conMirada ? cabezaV.x * DESPLAZA : 0, conMirada ? cabezaV.y * DESPLAZA * 0.5 : 0,
+      conMirada ? cabezaV.x * INCLINA : 0, 0);
     gl.uniform2f(uMiraOjos, conMirada ? ojosV.x * MIRADA : 0, conMirada ? ojosV.y * MIRADA * 0.7 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
@@ -178,7 +198,7 @@ export function createCharacter(container) {
   let visible = true;
   let corriendoDesde = 0;       // instante en que se puso de perfil (0 = todavía no)
 
-  const mira = { x: 0, y: 0 }, ojosV = { x: 0, y: 0 }, miraObj = { x: 0, y: 0 };
+  const mira = { x: 0, y: 0 }, ojosV = { x: 0, y: 0 }, cabezaV = { x: 0, y: 0 }, miraObj = { x: 0, y: 0 };
   api.lookAt = (sx, sy) => {   // coordenadas de pantalla → -1..1 respecto a la cabeza
     const r = container.getBoundingClientRect();
     const cx = r.left + W / 2 + offset, cy = r.top + pies - altoPj * 0.86;
@@ -248,6 +268,8 @@ export function createCharacter(container) {
     mira.x += (miraObj.x - mira.x) * suave; mira.y += (miraObj.y - mira.y) * suave;
     const rapido = Math.min(1, dt * 14);   // los ojos van por delante de la cara
     ojosV.x += (miraObj.x - ojosV.x) * rapido; ojosV.y += (miraObj.y - ojosV.y) * rapido;
+    const lento = Math.min(1, dt * 3.5);   // la cabeza llega la última
+    cabezaV.x += (miraObj.x - cabezaV.x) * lento; cabezaV.y += (miraObj.y - cabezaV.y) * lento;
     const objetivo = modo === 'quieto' ? 0 : 1;
     mezcla += Math.sign(objetivo - mezcla) * Math.min(Math.abs(objetivo - mezcla), dt / FUNDIDO);
     if (mezcla >= 1) vQ.pause(); else if (vQ.paused) play(vQ);
