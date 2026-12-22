@@ -123,6 +123,8 @@ a:hover > .flecha svg + svg, button:hover > .flecha svg + svg,
 .sonido .onda { opacity: 0; transition: opacity var(--rapido); }
 .sonido[aria-pressed="true"] .onda { opacity: 1; }
 .heroe__titulo { font-size: clamp(2.5rem, 5vw, 5.6rem); }
+/* El personaje pasa por detrás del texto: un halo amarillo lo mantiene legible */
+.heroe__contenido .heroe__estado, .heroe__titulo, .heroe__lado p { text-shadow: 0 0 2px var(--amarillo), 0 0 14px rgb(240 168 40 / 0.9); }
 .heroe__lado { display: grid; gap: 20px; justify-items: start; font-weight: 600; }
 
 .bocadillo {
@@ -138,7 +140,7 @@ a:hover > .flecha svg + svg, button:hover > .flecha svg + svg,
 
 @media (max-width: 900px) {
   .heroe { height: 100svh; min-height: 600px; }
-  .heroe__lienzo { inset: 60px 0 30%; }
+  .heroe__lienzo { inset: 60px 0 0; }
   .heroe__rejilla { grid-template-columns: 1fr; gap: 18px; }
   .heroe__lado p { display: none; }
   .bocadillo { top: 12%; transform: translate(-110%, 20px) scale(0.4); }

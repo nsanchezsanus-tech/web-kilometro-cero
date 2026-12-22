@@ -27,6 +27,8 @@ Un `div` fijo que sigue al ratón con inercia (`posición += (destino - posició
 - **Transparencia "apilada":** cada mp4 tiene el doble de alto: arriba el color, abajo una máscara en blanco y negro (blanco = personaje). H.264 no guarda transparencia, pero así funciona en todos los navegadores, también Safari en iPhone.
 - **WebGL:** un *shader* lee las dos mitades del mismo fotograma, usa la máscara como opacidad y pinta al personaje sobre el amarillo del héroe.
 - **Dos clips y bucles:** `nacho-quieto` (respira 186→191→0→54 en bucle; 54→180 es el saludo) y `nacho-corre` (se gira de 0 a 53 y la zancada 53→87 se repite). Cambiar de clip es un fundido de 0,22 s; al correr hacia la izquierda se voltea en el shader.
+- **Mirar al cursor (truco):** el vídeo no gira la cabeza, así que el shader desplaza solo la zona de la cara hacia el ratón, con una caída suave hacia el borde de la cabeza (`CABEZA`, `GIRO`). La cara se mueve dentro del contorno y el ojo lo lee como un giro.
+- **Correr de verdad:** cada arranque garantiza `MIN_CARRERA` segundos de perfil; sale por un lado de la pantalla y entra por el otro, y luego vuelve al centro.
 - **Preparar los vídeos:** `scripts/personaje/preparar-videos.py` quita el fondo de cada fotograma con un modelo de IA (rembg) y monta el vídeo apilado.
 - **Rendimiento:** los vídeos pesan ~1,4 MB en total; se pausan cuando el héroe no se ve (`IntersectionObserver`) y solo se cargan en la home.
 
