@@ -6,7 +6,7 @@
  * 2. Cada archivo de src/pages/ devuelve una lista de páginas
  * 3. Las envuelve en el layout y las escribe como /ruta/index.html
  * 4. Copia src/assets y genera sitemap.xml + robots.txt
- * 5. Pone ?v=<huella> a los JS y CSS (y a los import entre módulos). Netlify
+ * 5. Pone ?v=<huella> a los JS, CSS y vídeos (y a los import entre módulos). Netlify
  *    deja que el navegador los guarde 7 días: sin la huella, tras publicar
  *    un cambio el navegador podría mezclar archivos viejos y nuevos.
  */
@@ -44,17 +44,20 @@ export async function build() {
   // Huella de versión: cambia en cuanto cambia cualquier JS o CSS
   const huella = createHash('sha1');
   const codigo = [];
-  for (const dir of ['js', 'css']) {
-    for (const f of (await readdir(join(DIST, 'assets', dir))).sort()) {
+  for (const dir of ['js', 'css', 'video']) {
+    let archivos = [];
+    try { archivos = (await readdir(join(DIST, 'assets', dir))).sort(); } catch { continue; }
+    for (const f of archivos) {
       const ruta = join(DIST, 'assets', dir, f);
-      const txt = await readFile(ruta, 'utf8');
-      huella.update(f).update(txt);
-      if (dir === 'js') codigo.push([ruta, txt]);
+      huella.update(f).update(await readFile(ruta));
+      if (dir === 'js') codigo.push([ruta, await readFile(ruta, 'utf8')]);
     }
   }
   const VERSION = huella.digest('hex').slice(0, 10);
   for (const [ruta, txt] of codigo) {
-    await writeFile(ruta, txt.replace(/(['"])(\.\/[\w-]+\.js)\1/g, `$1$2?v=${VERSION}$1`));
+    await writeFile(ruta, txt
+      .replace(/(['"])(\.\/[\w-]+\.js)\1/g, `$1$2?v=${VERSION}$1`)
+      .replace(/(['"])(\/assets\/video\/[\w-]+\.mp4)\1/g, `$1$2?v=${VERSION}$1`));
   }
 
   for (const p of paginas) {

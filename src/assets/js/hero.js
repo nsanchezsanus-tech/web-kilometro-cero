@@ -1,8 +1,8 @@
 /**
  * HÉROE: conecta el personaje con el cursor, el saludo y el sonido.
  * Dos modos (se elige en src/data/site.json → personaje.modo):
- *   "pixel" → avatar pixel art en tiempo real (character.js). Por defecto.
- *   "video" → vídeo de un giro de cabeza que se "rebobina" según el cursor
+ *   "animado" → personaje estilo Pixar en vídeo con transparencia (character.js). Por defecto.
+ *   "video"   → vídeo de un giro de cabeza que se "rebobina" según el cursor
  *             (como la plantilla original). Útil si un día generas tu
  *             personaje con IA o en Blender: ver skill /cambiar-personaje.
  */

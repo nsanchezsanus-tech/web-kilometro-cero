@@ -23,12 +23,12 @@ El personaje calcula dónde poner los pies a partir de la posición de la línea
 ## 7. Cursor personalizado → `cursor.js`
 Un `div` fijo que sigue al ratón con inercia (`posición += (destino - posición) * 0.22` cada fotograma). Se estira según la velocidad (escala en la dirección del movimiento) y su estado sale de `closest()` sobre el elemento que hay debajo.
 
-## 8. El avatar pixel art → `character.js`
-- **Hoja de sprites:** 7 fotogramas de 56×120 en fila (quieto, saludo×2, carrera×4) dibujados píxel a píxel por `scripts/personaje/generar-sprites-web.py` e incrustados como PNG en base64 (~3 KB).
-- **Componer y escalar:** cada fotograma se monta en un canvas pequeño a tamaño real y se pinta ampliado con `imageSmoothingEnabled = false` y escala entera: así los píxeles salen nítidos.
-- **Ojos y boca encima:** se repintan cada fotograma para que mire al cursor, parpadee y "hable" al saludar. Es más barato que dibujar un fotograma por dirección de mirada.
-- **Carrera:** la rueda o el scroll llaman a `run(dir)`; corre mientras sigas, levanta polvo en cada zancada y vuelve trotando al centro.
-- **Rendimiento:** deja de dibujar cuando el héroe no se ve (`IntersectionObserver`) y solo se carga en la home (`import()` dinámico en `main.js`).
+## 8. El personaje en vídeo → `character.js`
+- **Transparencia "apilada":** cada mp4 tiene el doble de alto: arriba el color, abajo una máscara en blanco y negro (blanco = personaje). H.264 no guarda transparencia, pero así funciona en todos los navegadores, también Safari en iPhone.
+- **WebGL:** un *shader* lee las dos mitades del mismo fotograma, usa la máscara como opacidad y pinta al personaje sobre el amarillo del héroe.
+- **Dos clips y bucles:** `nacho-quieto` (respira 186→191→0→54 en bucle; 54→180 es el saludo) y `nacho-corre` (se gira de 0 a 53 y la zancada 53→87 se repite). Cambiar de clip es un fundido de 0,22 s; al correr hacia la izquierda se voltea en el shader.
+- **Preparar los vídeos:** `scripts/personaje/preparar-videos.py` quita el fondo de cada fotograma con un modelo de IA (rembg) y monta el vídeo apilado.
+- **Rendimiento:** los vídeos pesan ~1,4 MB en total; se pausan cuando el héroe no se ve (`IntersectionObserver`) y solo se cargan en la home.
 
 ## 9. SEO y legales
 `layout.mjs` genera título, descripción, canonical, Open Graph y JSON-LD por página; `build.mjs` crea `sitemap.xml` y `robots.txt`. Google Analytics solo se carga si aceptas cookies.
@@ -36,4 +36,4 @@ Un `div` fijo que sigue al ratón con inercia (`posición += (destino - posició
 ## Retos para practicar
 1. Fácil: cambia el amarillo por otro color en `tokens.css` y mira qué pasa.
 2. Medio: añade una sección "Próximo reto" a la home leyendo un nuevo `proximo.json`.
-3. Difícil: añade una gorra al avatar (pista: una función `gorra(p)` en `generar-sprites-web.py` que pinte rectángulos sobre el pelo, llámala desde `build()`, regenera y pega el nuevo base64 en `SPRITES`).
+3. Difícil: añade un tercer clip (por ejemplo, "estira" antes de correr): genera el vídeo, pásalo por `preparar-videos.py` y añade un modo nuevo en `character.js` con su propio bucle.

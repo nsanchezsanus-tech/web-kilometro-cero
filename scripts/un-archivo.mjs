@@ -1,6 +1,6 @@
 /**
  * UN SOLO ARCHIVO — genera la home como un único .html autosuficiente
- * (CSS, tipografía, imágenes y el personaje dentro).
+ * (CSS, tipografía, imágenes y los vídeos del personaje dentro).
  *   npm run un-archivo  →  dist-un-archivo/kilometro-cero.html
  * Los enlaces a otras páginas apuntan a la web publicada.
  */
@@ -15,7 +15,7 @@ const DIST = join(RAIZ, 'dist');
 const site = JSON.parse(await readFile(join(RAIZ, 'src/data/site.json'), 'utf8'));
 await build();
 
-const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const MIME = { '.mp4': 'video/mp4', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 const dataUri = async (ruta) => `data:${MIME[extname(ruta)]};base64,${(await readFile(join(DIST, ruta))).toString('base64')}`;
 
 let html = await readFile(join(DIST, 'index.html'), 'utf8');
@@ -32,8 +32,10 @@ const js = await esbuild({
   entryPoints: [join(RAIZ, 'src/assets/js/main.js')],
   bundle: true, minify: true, format: 'esm', write: false, target: 'es2020',
 });
+let bundle = js.outputFiles[0].text;
+for (const [m, ruta] of [...bundle.matchAll(/["'](\/assets\/video\/[\w-]+\.mp4)["']/g)]) bundle = bundle.replace(m, JSON.stringify(await dataUri(ruta)));
 html = html.replace(/<script type="importmap">[\s\S]*?<\/script>\n?/, '')
-  .replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">${js.outputFiles[0].text.replace(/<\/script/g, '<\\/script')}</script>`);
+  .replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">${bundle.replace(/<\/script/g, '<\\/script')}</script>`);
 
 // 3. Imágenes dentro del archivo
 for (const [m, ruta] of [...html.matchAll(/(?:src|href)="(\/assets\/img\/[^"]+)"/g)]) html = html.replace(m, m.replace(ruta, await dataUri(ruta)));

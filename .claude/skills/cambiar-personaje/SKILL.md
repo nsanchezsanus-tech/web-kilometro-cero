@@ -1,21 +1,18 @@
 ---
 name: cambiar-personaje
-description: Modifica el avatar pixel art del héroe (pelo, ropa, accesorios, poses, gestos) o lo sustituye por clips de vídeo propios. Úsala con "cambia el personaje", "ponle gafas/gorra", "nueva pose", "usa mi vídeo".
+description: Cambia el personaje del héroe: nuevos vídeos (ropa, gestos, poses), ajustes de tamaño o velocidad, o volver al pixel art. Úsala con "cambia el personaje", "nuevo vídeo del personaje", "ponle gorra", "vuelve al pixel art".
 ---
-**Opción A — retocar el avatar pixel art**
-El dibujo sale de `scripts/personaje/generar-sprites-web.py` (Python + Pillow). Es el mismo avatar de los reels (`pixel-nacho/avatar.py`): mantén colores (`C`) y proporciones (56×120).
-1. Edita el script: ropa en `torso()`/`legs()`, brazos y poses en `arms()`, cabeza en `head()`. Accesorios = función nueva llamada desde `build()` (después de `head()` si va encima del pelo).
-2. Pose nueva: añádela a `POSES` y su índice a `F` en `src/assets/js/character.js`.
-3. Genera: `python3 -I scripts/personaje/generar-sprites-web.py /tmp/sprites` y revisa `nacho-sprites-preview.png`.
-4. Incrusta: `base64 -w0 /tmp/sprites/nacho-sprites.png` y sustituye el valor de `SPRITES` en `character.js` (después de `data:image/png;base64,`).
-5. Si mueves los ojos o la boca, actualiza `EYES_X`, `HEAD` y `drawEyes()`/`drawMouth()` en `character.js`: se repintan encima del sprite.
-6. Prueba en `npm run dev`: ratón a las 4 esquinas, espera 4 s al saludo, gira la rueda para que corra. Mira también en móvil (los pies no deben pisar "Salúdale…").
+El personaje activo son 2 vídeos estilo Pixar con transparencia apilada (`src/assets/video/nacho-quieto.mp4` y `nacho-corre.mp4`) que pinta `src/assets/js/character.js` con WebGL.
 
-Ajustes rápidos sin redibujar (arriba de `character.js`): `ALTO` (tamaño), `VEL` (velocidad), `FPS_CARRERA`, `RUN_HOLD`, `SOLAPE`.
+**Nuevos vídeos** (generados con IA a partir de la imagen de Nacho, fondo liso, cámara fija, personaje de cuerpo entero y centrado, 24 fps):
+- `quieto`: 8 s (192 fotogramas). Reposo en 0-54 y 186-191 (debe enlazar 191→0 sin salto); saludo entre 54 y 180.
+- `corre`: se gira de perfil (hacia la derecha) de 0 a ~24 y corre en el sitio; la zancada 53→87 tiene que enlazar sin salto.
+1. Prepara cada uno (quita el fondo y apila la máscara): `python3 scripts/personaje/preparar-videos.py entrada.mp4 src/assets/video/nacho-quieto.mp4` y para correr añade `--fotogramas 88`. Necesita `pip install "rembg[cpu]"` y ffmpeg.
+2. Si los fotogramas clave cambian, ajusta `QUIETO` y `CORRE` en `character.js`. Mide dónde está el personaje (coronilla y pies, 0-1) y ajusta `CAJA` si cambia el encuadre.
+3. Prueba en `npm run dev`: reposo sin saltos, saludo a los 4 s, scroll → corre y vuelve al centro; mira también el móvil (los pies no deben pisar "Salúdale…"). Peso: < 2 MB por vídeo.
 
-**Opción B — clips de vídeo** (más realista si se renderiza en Blender o con IA):
-1. Vídeo de 2-4 s: el personaje gira la cabeza de izquierda a derecha, fondo `#f0a828`, cámara fija. Versión horizontal (escritorio) y vertical (móvil).
-2. Codifica con fotogramas clave en cada frame para que se pueda "rebobinar" con el cursor:
-   `ffmpeg -i entrada.mov -an -c:v libx264 -g 1 -crf 23 -pix_fmt yuv420p -movflags +faststart src/assets/video/personaje-escritorio.mp4`
-3. En `src/data/site.json` pon `"personaje": { "modo": "video", ... }` con las rutas.
-4. Audio de saludo propio: mp3 en `src/assets/audio/` y ruta en `personaje.audioSaludo`.
+**Ajustes rápidos** (arriba de `character.js`): `VEL` (velocidad), `RUN_HOLD`, `FUNDIDO`, `SOLAPE`.
+
+**Volver al pixel art:** recupera `character.js` del commit `3364caf` (`git show 3364caf:src/assets/js/character.js > src/assets/js/character.js`). Su dibujo sale de `scripts/personaje/generar-sprites-web.py`.
+
+**Modo "video" de `site.json`** (vídeo de giro de cabeza que se rebobina con el cursor, sin transparencia): codifica con `ffmpeg -i entrada.mov -an -c:v libx264 -g 1 -crf 23 -pix_fmt yuv420p -movflags +faststart src/assets/video/personaje-escritorio.mp4` y pon `"modo": "video"`.

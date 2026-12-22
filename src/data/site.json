@@ -20,7 +20,7 @@
     "resumen": "Mi agencia: webs y contenido para negocios del sector deporte."
   },
   "personaje": {
-    "modo": "pixel",
+    "modo": "animado",
     "segundosParaSaludar": 4,
     "video": {
       "escritorio": "/assets/video/personaje-escritorio.mp4",
