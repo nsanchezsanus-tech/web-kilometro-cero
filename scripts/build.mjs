@@ -5,7 +5,7 @@
  * 1. Lee los datos de src/data/*.json
  * 2. Cada archivo de src/pages/ devuelve una lista de páginas
  * 3. Las envuelve en el layout y las escribe como /ruta/index.html
- * 4. Copia src/assets y genera sitemap.xml + robots.txt
+ * 4. Copia src/assets y el panel privado (src/panel → /panel/) y genera sitemap.xml + robots.txt
  * 5. Pone ?v=<huella> a los JS, CSS y vídeos (y a los import entre módulos). Netlify
  *    deja que el navegador los guarde 7 días: sin la huella, tras publicar
  *    un cambio el navegador podría mezclar archivos viejos y nuevos.
@@ -40,6 +40,8 @@ export async function build() {
   await rm(DIST, { recursive: true, force: true });
   await mkdir(DIST, { recursive: true });
   await cp(join(SRC, 'assets'), join(DIST, 'assets'), { recursive: true });
+  // Panel privado: página estática vacía; los datos solo llegan con sesión (netlify/functions/panel.mjs)
+  await cp(join(SRC, 'panel'), join(DIST, 'panel'), { recursive: true });
 
   // Huella de versión: cambia en cuanto cambia cualquier JS o CSS
   const huella = createHash('sha1');
@@ -73,7 +75,7 @@ export async function build() {
   const indexables = paginas.filter((p) => !p.noindex);
   await writeFile(join(DIST, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexables.map((p) => `  <url><loc>${datos.site.url}${p.ruta}</loc></url>`).join('\n')}\n</urlset>\n`);
-  await writeFile(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${datos.site.url}/sitemap.xml\n`);
+  await writeFile(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /panel/\nDisallow: /api/\nSitemap: ${datos.site.url}/sitemap.xml\n`);
 
   console.log(`✓ ${paginas.length} páginas en ${Math.round(performance.now() - t0)} ms → dist/`);
 }

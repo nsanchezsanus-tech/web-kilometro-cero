@@ -25,7 +25,7 @@ const resolver = async (ruta) => {
 async function* html(dir) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
-    if (e.isDirectory() && e.name !== 'assets') yield* html(p);
+    if (e.isDirectory() && !['assets', 'panel'].includes(e.name)) yield* html(p);
     else if (e.name.endsWith('.html')) yield p;
   }
 }

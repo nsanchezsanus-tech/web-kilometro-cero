@@ -2,9 +2,12 @@
  * DEV — servidor local con reconstrucción automática.
  *   npm run dev  →  http://localhost:4321
  * Cada vez que guardas algo en src/ se regenera dist/ (recarga la pestaña).
+ * El panel privado (/panel/) también funciona: la API se sirve desde
+ * netlify/functions/panel.mjs y los datos se guardan en .panel-local/
+ * (contraseña local: km0-local, o la tuya con PANEL_CLAVE_HASH).
  */
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir, stat } from 'node:fs/promises';
 import { watch } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +29,30 @@ watch(join(RAIZ, 'src'), { recursive: true }, () => {
   pendiente = setTimeout(build, 120);
 });
 
+// ---- API del panel en local (misma lógica que en Netlify, datos en una carpeta) ----
+const { crearApi, hashClave } = await import(new URL('../netlify/functions/panel.mjs', import.meta.url));
+const CARPETA = join(RAIZ, '.panel-local');
+const archivo = (k) => join(CARPETA, encodeURIComponent(k) + '.json');
+const store = {
+  get: (k) => readFile(archivo(k), 'utf8').catch(() => null),
+  set: async (k, v) => { await mkdir(CARPETA, { recursive: true }); await writeFile(archivo(k), v); },
+  list: async (p) => (await readdir(CARPETA).catch(() => [])).map((f) => decodeURIComponent(f.replace(/\.json$/, ''))).filter((k) => k.startsWith(p)),
+};
+const apiPanel = crearApi({
+  store, seguro: false,
+  env: { PANEL_CLAVE_HASH: process.env.PANEL_CLAVE_HASH || hashClave('km0-local'), PANEL_SECRETO: process.env.PANEL_SECRETO || 'secreto-solo-local' },
+});
+
 createServer(async (req, res) => {
+  if (req.url.startsWith('/api/panel/')) {
+    const trozos = [];
+    for await (const t of req) trozos.push(t);
+    const r = await apiPanel(new Request(`http://localhost:${PUERTO}${req.url}`, {
+      method: req.method, headers: req.headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(trozos),
+    }));
+    res.writeHead(r.status, Object.fromEntries(r.headers));
+    return res.end(Buffer.from(await r.arrayBuffer()));
+  }
   let ruta = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (ruta.endsWith('/')) ruta += 'index.html';
   let archivo = join(DIST, ruta);

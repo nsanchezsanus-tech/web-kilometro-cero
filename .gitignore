@@ -3,3 +3,4 @@ dist/
 .DS_Store
 .netlify/
 dist-un-archivo/
+.panel-local/

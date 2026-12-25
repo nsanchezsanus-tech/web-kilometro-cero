@@ -60,6 +60,24 @@ netlify.toml  build + redirecciones de las URLs antiguas
 
 Las URLs antiguas (`/habitos`, `/adversidad`, `/retos.html`, `/img/retos/...`, `/files/...`) redirigen con 301 a las nuevas: no pierdes SEO ni enlaces compartidos.
 
+## Panel privado de contenido (/panel/)
+
+Tu zona privada en **kilometrocero.online/panel/** para el contenido de 2027:
+- **Resumen**: piezas publicadas esta semana frente a tu objetivo, lo que espera sus números, lo próximo y lo que mejor ha funcionado.
+- **Producción**: tablero idea → guion → grabado → editado → programado → publicado.
+- **Calendario**: lo planificado (○) y lo publicado (● con el color de la plataforma).
+- **Publicado**: todo lo que está fuera, en qué plataforma, con sus números.
+- **Qué funciona**: compara cada publicación con **tu normal** en esa plataforma (100 = tu mediana) y la marca como *Repetir* (≥130), *Normal* o *Dejar* (≤70). No opina hasta tener 5 publicaciones medidas en esa plataforma.
+
+**Rutina:** al publicar, añade la plataforma y el enlace. A los 7 días, el resumen te avisa: apunta vistas, guardados, compartidos y comentarios (20 segundos) y escribe "qué aprendí".
+
+**Cómo funciona por dentro:** `src/panel/` es la página (HTML, CSS y JS sin dependencias). `netlify/functions/panel.mjs` es la API: comprueba la contraseña, guarda los datos en **Netlify Blobs** y hace una copia diaria (Ajustes → Copias). La página es pública pero está vacía; los datos solo salen con sesión.
+
+**Contraseña:** en Netlify solo hay su huella (`PANEL_CLAVE_HASH`) y la firma de sesión (`PANEL_SECRETO`). Para cambiarla:
+`npm run panel:clave -- "tu contraseña nueva larga"`, copia las dos líneas en Netlify → Site configuration → Environment variables y vuelve a publicar (Deploys → Trigger deploy). Las sesiones abiertas se cierran si cambias `PANEL_SECRETO`.
+
+**En local:** `npm run dev` y abre http://localhost:4321/panel/ (contraseña `km0-local`; los datos van a `.panel-local/`, que no se sube).
+
 ## Publicar en Netlify (tu web actual ya está allí)
 
 1. Sube esta carpeta a un repositorio de GitHub.

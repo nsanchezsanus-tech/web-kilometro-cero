@@ -6,6 +6,11 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Panel privado: API en netlify/functions/panel.mjs (datos en Netlify Blobs)
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
 # --- Las URLs de la web antigua siguen funcionando (SEO y enlaces compartidos) ---
 [[redirects]]
   from = "/habitos"
@@ -67,3 +72,10 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+[[headers]]
+  for = "/panel/*"
+  [headers.values]
+    Cache-Control = "no-cache"
+    X-Robots-Tag = "noindex, nofollow"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"

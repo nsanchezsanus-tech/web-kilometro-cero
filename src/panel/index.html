@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel · Kilómetro Cero</title>
+<meta name="description" content="Panel privado de contenido de Kilómetro Cero.">
+<meta name="theme-color" content="#0e0d0c">
+<link rel="icon" href="/assets/img/favicon.png" type="image/png">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/panel/panel.css">
+<script type="module" src="/panel/panel.js"></script>
+</head>
+<body>
+<h1 class="sr-only">Panel de contenido</h1>
+
+<!-- Entrada -->
+<main class="entrada" data-vista-entrada hidden>
+  <form class="entrada__caja" data-form-entrar>
+    <p class="marca"><span class="marca__punto"></span> Kilómetro Cero</p>
+    <h2 class="entrada__titulo">Panel</h2>
+    <label class="campo">
+      <span>Contraseña</span>
+      <input type="password" name="clave" autocomplete="current-password" required autofocus>
+    </label>
+    <button class="boton" type="submit">Entrar</button>
+    <p class="entrada__error" data-error-entrar role="alert"></p>
+  </form>
+</main>
+
+<!-- Panel -->
+<div class="app" data-vista-app hidden>
+  <header class="barra">
+    <p class="marca"><span class="marca__punto"></span> KM0 · Panel</p>
+    <nav class="pestanas" aria-label="Secciones">
+      <button data-ir="resumen" aria-current="page">Resumen</button>
+      <button data-ir="produccion">Producción</button>
+      <button data-ir="calendario">Calendario</button>
+      <button data-ir="publicado">Publicado</button>
+      <button data-ir="aprendizajes">Qué funciona</button>
+    </nav>
+    <div class="barra__acciones">
+      <span class="estado-guardado" data-guardado aria-live="polite"></span>
+      <button class="boton boton--claro boton--s" data-nueva>+ Nueva pieza</button>
+      <button class="boton-icono" data-ajustes aria-label="Ajustes" title="Ajustes">⚙</button>
+    </div>
+  </header>
+  <main class="contenido" data-contenido></main>
+</div>
+
+<!-- Editor de pieza -->
+<dialog class="editor" data-editor></dialog>
+<!-- Ajustes -->
+<dialog class="editor editor--s" data-dialogo-ajustes></dialog>
+</body>
+</html>

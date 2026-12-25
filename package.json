@@ -6,10 +6,12 @@
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "revisar": "node scripts/revisar.mjs",
-    "un-archivo": "node scripts/un-archivo.mjs"
+    "un-archivo": "node scripts/un-archivo.mjs",
+    "panel:clave": "node scripts/panel-clave.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/montserrat": "^5.3.1"
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@netlify/blobs": "^11.1.15"
   },
   "private": true,
   "type": "module",
