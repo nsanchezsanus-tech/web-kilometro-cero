@@ -78,7 +78,18 @@ Tu zona privada en **kilometrocero.online/panel/** para el contenido de 2027:
 
 **En local:** `npm run dev` y abre http://localhost:4321/panel/ (contraseña `km0-local`; los datos van a `.panel-local/`, que no se sube).
 
-### Conectar Instagram (los números llegan solos)
+### Importar los números de Instagram (una vez al mes, 1 minuto)
+
+1. **Meta Business Suite → Insights → Contenido.** Arriba: Instagram y "Este año".
+2. **Exportar datos** → espera el aviso "Se ha completado la exportación" → **Descargar datos de exportación** (un .csv).
+3. Panel → **⚙ Ajustes → Instagram → Importar exportación (.csv)**. Te dice cuántas se actualizan y cuántas son nuevas antes de guardar.
+
+Reimportar el mismo periodo no duplica nada: actualiza los números. Las publicaciones nuevas entran como piezas **sin pilar** (el Resumen te las pide). Si pasan más de 30 días sin importar, el Resumen te avisa.
+Notas: Business Suite exporta la hora en horario del Pacífico (el panel suma 9 h). Solo se importa la cuenta principal (las colaboraciones de otras cuentas se ignoran). Un reel con 0 vistas (archivado) cuenta como medido.
+
+**Puntuación:** 100 = tu normal. Es la media geométrica de alcance (vistas ÷ tu mediana) e interacción valiosa por vista (guardados + compartidos + comentarios ÷ vistas, frente a tu mediana), con la interacción "encogida" hacia tu normal cuando hay pocas vistas. Solo puntúa alto lo que tiene las dos cosas. ≥130 Repetir · ≤70 Dejar.
+
+### Conectar Instagram de forma automática (opcional, requiere Facebook)
 
 Una vez conectado, cada noche (≈5:15) el panel trae tus **últimas 50 publicaciones** con vistas, me gusta, comentarios, guardados, compartidos y seguidores. Las que ya tenías apuntadas (mismo enlace) se actualizan; las nuevas aparecen como piezas en *Publicado*, **sin pilar**: el Resumen te pide clasificarlas (sin pilar no hay análisis por tema). Si borras una pieza importada, no vuelve.
 

@@ -76,6 +76,9 @@ async function cargar() {
 const codigoCorto = (url) => String(url || '').match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([^/?#]+)/)?.[1] || null;
 function fusionaInstagram({ estado, medios = [] }) {
   instagram = estado || { conectado: false };
+  return fusionaMedios(medios);
+}
+function fusionaMedios(medios) {
   if (!medios.length) return false;
   datos.instagram ||= { vistos: [] };
   const vistos = new Set(datos.instagram.vistos);
@@ -102,6 +105,90 @@ function fusionaInstagram({ estado, medios = [] }) {
   datos.instagram.vistos = [...vistos];
   return cambiado;
 }
+// ---- Importar la exportación de Meta Business Suite (Insights → Contenido → Exportar datos) ----
+// Columnas en español o inglés; una fila por publicación.
+const COLUMNAS_CSV = {
+  id: ['identificador de la publicación', 'post id'],
+  cuenta: ['nombre de usuario de la cuenta', 'account username'],
+  texto: ['descripción', 'description'],
+  hora: ['hora de publicación', 'publish time'],
+  url: ['enlace permanente', 'permalink'],
+  tipo: ['tipo de publicación', 'post type'],
+  vistas: ['visualizaciones', 'views'],
+  likes: ['me gusta', 'likes'],
+  compartidos: ['veces que se ha compartido', 'shares'],
+  seguidores: ['seguidores', 'follows'],
+  comentarios: ['comentarios', 'comments'],
+  guardados: ['veces guardado', 'saves'],
+  alcance: ['alcance', 'reach'],
+};
+function leeCSV(texto) {
+  const filas = []; let fila = [], campo = '', comillas = false;
+  texto = texto.replace(/^\uFEFF/, '');
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) {
+      if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+      else if (c === '"') comillas = false;
+      else campo += c;
+    } else if (c === '"') comillas = true;
+    else if (c === ',') { fila.push(campo); campo = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && texto[i + 1] === '\n') i++;
+      fila.push(campo); filas.push(fila); fila = []; campo = '';
+    } else campo += c;
+  }
+  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+  return filas.filter((f) => f.some((x) => x.trim()));
+}
+// Business Suite exporta la hora en horario del Pacífico (9 h menos que en España)
+function fechaDeExportacion(txt) {
+  const m = String(txt).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);
+  if (!m) return '';
+  const d = new Date(Date.UTC(+m[3], +m[1] - 1, +m[2], +m[4] + 9, +m[5]));
+  return d.toISOString().slice(0, 10);
+}
+function mediosDeCSV(texto) {
+  const filas = leeCSV(texto);
+  if (filas.length < 2) throw new Error('El archivo está vacío.');
+  const cab = filas[0].map((c) => c.trim().toLowerCase());
+  const col = Object.fromEntries(Object.entries(COLUMNAS_CSV).map(([k, nombres]) => [k, cab.findIndex((c) => nombres.includes(c))]));
+  if (col.url < 0 || col.vistas < 0) throw new Error('No reconozco el archivo: tiene que ser la exportación de Insights → Contenido de Business Suite.');
+  const valor = (f, k) => (col[k] >= 0 ? (f[col[k]] ?? '').trim() : '');
+  let filasDatos = filas.slice(1).filter((f) => /instagram\.com/.test(valor(f, 'url')));
+  // Solo la cuenta principal (las colaboraciones de otras cuentas se quedan fuera)
+  const cuentas = {};
+  for (const f of filasDatos) cuentas[valor(f, 'cuenta')] = (cuentas[valor(f, 'cuenta')] || 0) + 1;
+  const principal = Object.entries(cuentas).sort((a, b) => b[1] - a[1])[0]?.[0];
+  filasDatos = filasDatos.filter((f) => valor(f, 'cuenta') === principal);
+  const formato = (t) => /reel/i.test(t) ? 'reel' : /secuencia|carrusel|carousel/i.test(t) ? 'carrusel' : /historia|story/i.test(t) ? 'historia' : /v[ií]deo|video/i.test(t) ? 'video' : 'foto';
+  const medios = filasDatos.map((f) => {
+    const metricas = {};
+    for (const k of ['vistas', 'likes', 'comentarios', 'guardados', 'compartidos', 'seguidores', 'alcance']) {
+      const n = valor(f, k).replace(/\./g, '').replace(',', '.');
+      if (n !== '' && Number.isFinite(+n)) metricas[k] = +n;
+    }
+    const linea = valor(f, 'texto').split('\n').map((l) => l.trim()).find(Boolean) || '';
+    const url = valor(f, 'url');
+    return { id: valor(f, 'id') || codigoCorto(url), fecha: fechaDeExportacion(valor(f, 'hora')), url, codigo: codigoCorto(url),
+      titulo: linea.length > 90 ? linea.slice(0, 87).trimEnd() + '…' : linea, formato: formato(valor(f, 'tipo')), metricas };
+  });
+  return { medios, cuenta: principal };
+}
+async function importaCSV(archivo) {
+  let r;
+  try { r = mediosDeCSV(await archivo.text()); } catch (e) { return alert(e.message); }
+  if (!r.medios.length) return alert('No hay publicaciones de Instagram en ese archivo.');
+  // Cuenta antes qué va a pasar
+  const prueba = structuredClone(datos), real = datos;
+  datos = prueba; const antes = datos.piezas.length; fusionaMedios(r.medios); const nuevas = datos.piezas.length - antes; datos = real;
+  if (!confirm(`@${r.cuenta}: ${r.medios.length} publicaciones.\n· ${r.medios.length - nuevas} ya estaban o se actualizan sus números\n· ${nuevas} piezas nuevas (sin pilar)\n\n¿Importar?`)) return;
+  fusionaMedios(r.medios);
+  datos.instagram.ultimaImportacion = hoyISO();
+  guarda();
+  return nuevas;
+}
+const haceDias = (iso) => { const d = diasDesde(iso); return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`; };
 const haceCuanto = (iso) => {
   const min = Math.round((Date.now() - Date.parse(iso)) / 60e3);
   return min < 2 ? 'ahora mismo' : min < 60 ? `hace ${min} min` : min < 1440 ? `hace ${Math.round(min / 60)} h` : `hace ${Math.round(min / 1440)} días`;
@@ -164,7 +251,12 @@ function publicaciones() {
 const medida = (pub) => Number(pub.metricas?.vistas) > 0;
 const interaccion = (m) => ((+m.guardados || 0) + (+m.compartidos || 0) + (+m.comentarios || 0)) / (+m.vistas);
 
-/** Puntuación 100 = tu normal en esa plataforma: mitad alcance, mitad interacción valiosa */
+/**
+ * Puntuación 100 = tu normal en esa plataforma. Combina alcance (vistas frente a tu mediana)
+ * e interacción valiosa por vista (guardados + compartidos + comentarios). Es una media
+ * geométrica: solo puntúa alto lo que tiene las dos cosas. La interacción se "encoge" hacia
+ * tu normal cuando hay pocas vistas, para que 2 guardados en 40 vistas no parezcan un éxito.
+ */
 function analiza() {
   const pubs = publicaciones();
   const porPlataforma = {};
@@ -177,9 +269,11 @@ function analiza() {
     p.puntuacion = null; p.veredicto = medida(p) ? 'datos' : null;
     const r = ref[p.plataforma];
     if (!medida(p) || !r || r.n < MIN_COMPARAR) continue;
-    const alcance = r.vistas ? +p.metricas.vistas / r.vistas : 1;
-    const inter = r.inter ? interaccion(p.metricas) / r.inter : 1;
-    p.puntuacion = Math.round(100 * (0.5 * Math.min(alcance, 4) + 0.5 * Math.min(inter, 4)));
+    const vistas = +p.metricas.vistas, valiosas = interaccion(p.metricas) * vistas;
+    const alcance = r.vistas ? vistas / r.vistas : 1;
+    const tasa = r.vistas ? (valiosas + r.inter * r.vistas) / (vistas + r.vistas) : interaccion(p.metricas);
+    const inter = r.inter ? tasa / r.inter : 1;
+    p.puntuacion = Math.round(100 * Math.sqrt(Math.min(alcance, 10) * Math.min(inter, 10)));
     p.veredicto = p.puntuacion >= 130 ? 'repetir' : p.puntuacion <= 70 ? 'dejar' : 'normal';
   }
   return { pubs, ref };
@@ -188,7 +282,7 @@ const VEREDICTOS = { repetir: 'Repetir', normal: 'Normal', dejar: 'Dejar', datos
 const etiquetaVeredicto = (v) => v ? `<span class="veredicto veredicto--${v}">${VEREDICTOS[v]}</span>` : '';
 
 function pendientesDeMedir(pubs) {
-  return pubs.filter((p) => p.fecha && !medida(p) && diasDesde(p.fecha) >= DIAS_PARA_MEDIR).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return pubs.filter((p) => p.fecha && p.metricas?.vistas == null && diasDesde(p.fecha) >= DIAS_PARA_MEDIR).sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
 // ---------- Pintar ----------
@@ -227,7 +321,9 @@ function pintaResumen() {
     <div class="titulo-seccion"><div><h2>Resumen</h2><p>Un día a la vez. Lo que toca esta semana y lo que te dicen los números.</p></div>
       ${instagram.conectado
         ? `<button class="estado-ig${instagram.error ? ' estado-ig--error' : ''}" data-ajustes>${chipPlataforma('instagram')} ${instagram.error ? 'Revisa la conexión' : `@${esc(instagram.usuario)} · ${instagram.ultimaSync ? 'sincronizado ' + haceCuanto(instagram.ultimaSync) : 'sin sincronizar'}`}</button>`
-        : '<button class="estado-ig" data-ajustes>Conecta Instagram para que los números lleguen solos →</button>'}</div>
+        : datos.instagram?.ultimaImportacion
+          ? `<button class="estado-ig${diasDesde(datos.instagram.ultimaImportacion) > 30 ? ' estado-ig--error' : ''}" data-ajustes>${chipPlataforma('instagram')} ${diasDesde(datos.instagram.ultimaImportacion) > 30 ? 'Toca importar los números del mes →' : `Importado ${haceDias(datos.instagram.ultimaImportacion)}`}</button>`
+          : '<button class="estado-ig" data-ajustes>Importa tus números de Instagram →</button>'}</div>
     <div class="cifras">
       <div class="cifra cifra--negra"><span class="cifra__num">${semana}/${objetivo}</span><span class="cifra__txt">Piezas publicadas esta semana</span>
         <div class="barra-progreso"><i style="width:${Math.min(100, (semana / objetivo) * 100)}%"></i></div></div>
@@ -358,7 +454,7 @@ function pintaAprendizajes() {
       <p class="vacio">Necesito al menos ${MIN_COMPARAR} publicaciones medidas en una misma plataforma para compararlas sin engañarte.
       ${faltan.length ? `<br><br>Vas así: ${faltan.map((x) => `${x.d.nombre} ${x.n}/${MIN_COMPARAR}`).join(' · ')}` : ''}</p>`;
   }
-  return `<div class="titulo-seccion"><div><h2>Qué funciona</h2><p>Comparado con tu normal en cada plataforma (la línea = 100). Mitad alcance (vistas), mitad interacción que importa (guardados + compartidos + comentarios por vista).</p></div></div>
+  return `<div class="titulo-seccion"><div><h2>Qué funciona</h2><p>Comparado con tu normal en cada plataforma (la línea = 100). Combina alcance (vistas) e interacción que importa (guardados + compartidos + comentarios por vista): solo puntúa alto lo que tiene las dos.</p></div></div>
     <p class="leyenda">Número = mediana de la puntuación · cuántas publicaciones. * = menos de ${MIN_GRUPO}: todavía es casualidad, no conclusión.</p>
     <div class="dos-columnas">
       ${grupo('Por pilar', (p) => p.pieza.pilar, PILARES)}
@@ -489,6 +585,12 @@ function abreAjustes() {
       if (c.ok) { datos = c.cuerpo.datos; dlg.close(); guarda(); }
     }
   };
+  dlg.addEventListener('change', async (e) => {
+    if (!e.target.matches('[data-importar-csv]')) return;
+    const nuevas = await importaCSV(e.target.files[0]);
+    e.target.value = '';
+    if (nuevas != null) $('[data-bloque-ig]', dlg).innerHTML = bloqueInstagram(`Importado${nuevas ? `: ${nuevas} piezas nuevas. Ponles pilar desde el Resumen` : ''}.`);
+  });
   $('[data-importar]', dlg).onchange = async (e) => {
     try {
       const nuevo = JSON.parse(await e.target.files[0].text());
@@ -502,10 +604,15 @@ function abreAjustes() {
 
 function bloqueInstagram(mensaje = '') {
   const aviso = mensaje ? `<p class="ayuda ig-mensaje">${esc(mensaje)}</p>` : '';
+  const ultima = datos.instagram?.ultimaImportacion;
   if (!instagram.conectado) return `<h3>Instagram</h3>
-    <p class="ayuda" style="margin:0 0 10px">Pega aquí el token de tu cuenta (Meta for Developers → tu app → Instagram → <em>Generar token</em>). Se guarda solo en el servidor; no vuelve a mostrarse.</p>
-    <label class="campo"><span>Token de acceso</span><input type="password" autocomplete="off" spellcheck="false" data-ig-token placeholder="IGAA…"></label>
-    <button type="button" class="boton boton--s" data-ig="conectar">Conectar y traer mis publicaciones</button>${aviso}`;
+    <p class="ayuda" style="margin:0 0 10px">Una vez al mes: Business Suite → <strong>Insights → Contenido</strong> → elige Instagram y “Este año” → <strong>Exportar datos</strong> → descarga el archivo y súbelo aquí. Actualiza los números y añade lo nuevo, sin duplicar.</p>
+    <label class="boton boton--s">Importar exportación (.csv)<input type="file" accept=".csv,text/csv" data-importar-csv hidden></label>
+    ${ultima ? `<p class="ayuda" style="margin:8px 0 0">Última importación: ${fecha(ultima)} (${haceDias(ultima)}).</p>` : ''}
+    <details style="margin-top:12px"><summary class="ayuda" style="cursor:pointer">Opción automática (requiere app de Meta for Developers)</summary>
+      <p class="ayuda" style="margin:8px 0 10px">Pega el token de tu app (Instagram → <em>Generar token</em>). Se guarda solo en el servidor y cada noche trae los números.</p>
+      <label class="campo"><span>Token de acceso</span><input type="password" autocomplete="off" spellcheck="false" data-ig-token placeholder="IGAA…"></label>
+      <button type="button" class="boton boton--borde boton--s" data-ig="conectar" style="margin-top:8px">Conectar</button></details>${aviso}`;
   return `<h3>Instagram</h3>
     <div class="fila">${chipPlataforma('instagram')}<span class="fila__titulo">@${esc(instagram.usuario)}</span>
       <span class="fila__meta">${instagram.ultimaSync ? 'Sincronizado ' + haceCuanto(instagram.ultimaSync) : 'Sin sincronizar'}</span></div>
