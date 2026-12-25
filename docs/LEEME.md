@@ -78,6 +78,21 @@ Tu zona privada en **kilometrocero.online/panel/** para el contenido de 2027:
 
 **En local:** `npm run dev` y abre http://localhost:4321/panel/ (contraseña `km0-local`; los datos van a `.panel-local/`, que no se sube).
 
+### Conectar Instagram (los números llegan solos)
+
+Una vez conectado, cada noche (≈5:15) el panel trae tus **últimas 50 publicaciones** con vistas, me gusta, comentarios, guardados, compartidos y seguidores. Las que ya tenías apuntadas (mismo enlace) se actualizan; las nuevas aparecen como piezas en *Publicado*, **sin pilar**: el Resumen te pide clasificarlas (sin pilar no hay análisis por tema). Si borras una pieza importada, no vuelve.
+
+Una sola vez (unos 15 minutos):
+1. **Instagram → Configuración → Tipo de cuenta y herramientas → Cambiar a cuenta profesional → Creador.** Gratis y reversible; no hace falta página de Facebook.
+2. Entra en **developers.facebook.com** con tu Facebook → *Mis apps* → *Crear app*. Caso de uso: gestionar contenido/mensajes de Instagram (tipo *Empresa*). Nombre: por ejemplo "Panel Km0".
+3. En la app: **Instagram → Configuración de la API con inicio de sesión de Instagram → Generar token** → entra con tu cuenta de Instagram y acepta los permisos (incluido el de **estadísticas**).
+   Si te pide que la cuenta tenga un rol: *Roles de la app → Añadir personas → Evaluador de Instagram*, y acepta la invitación en Instagram (*Configuración → Permisos de sitios web → Apps y sitios web → Invitaciones de evaluador*).
+4. Copia el token y pégalo en el panel: **⚙ Ajustes → Instagram → Conectar**. No lo pegues en chats ni correos.
+
+No hace falta la revisión de Meta: la app solo lee tu propia cuenta. El token dura 60 días y el panel lo renueva solo; si un día sale "Revisa la conexión", genera otro y pégalo.
+
+Dentro: `netlify/lib/instagram.mjs` (lectura de Instagram), `netlify/functions/instagram-diario.mjs` (tarea nocturna) y `fusionaInstagram()` en `src/panel/panel.js` (mezcla con tus piezas). *Vistas* = `views` de Meta; si Meta no lo da para una foto, se usa el alcance.
+
 ## Publicar en Netlify (tu web actual ya está allí)
 
 1. Sube esta carpeta a un repositorio de GitHub.

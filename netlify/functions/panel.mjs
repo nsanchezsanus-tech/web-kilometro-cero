@@ -6,6 +6,10 @@
  *   GET  /api/panel/datos                     → { datos, version }
  *   PUT  /api/panel/datos    { datos, version } → guarda (si nadie lo cambió antes)
  *   GET  /api/panel/copias                    → lista de copias diarias
+ *   GET  /api/panel/instagram                 → estado de la conexión + números traídos
+ *   POST /api/panel/instagram/conectar { token }   → guarda el token (tras probarlo) y sincroniza
+ *   POST /api/panel/instagram/sincronizar     → trae los números ahora
+ *   POST /api/panel/instagram/desconectar     → borra el token
  *
  * Seguridad:
  *  - La contraseña nunca se guarda: solo su huella scrypt en la variable
@@ -17,6 +21,7 @@
  * Cada día que se guarda algo queda una copia en copias/AAAA-MM-DD.
  */
 import { scryptSync, timingSafeEqual, createHmac, randomBytes } from 'node:crypto';
+import { conectarInstagram, desconectarInstagram, sincronizarInstagram, estadoPublico } from '../lib/instagram.mjs';
 
 const COOKIE = 'km0_panel';
 const DURACION = 30 * 24 * 3600;          // s que dura la sesión
@@ -64,7 +69,7 @@ const DATOS_VACIOS = { piezas: [], ajustes: { objetivoSemanal: 3 } };
  * (get/set/list) y `env` trae PANEL_CLAVE_HASH y PANEL_SECRETO.
  * En Netlify se usa Blobs; en local (npm run dev), una carpeta.
  */
-export function crearApi({ store, env, seguro = true }) {
+export function crearApi({ store, env, seguro = true, fetchFn = fetch }) {
   const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const ip = (req, context) => context?.ip || req.headers.get('x-nf-client-connection-ip') || 'local';
 
@@ -132,6 +137,33 @@ export function crearApi({ store, env, seguro = true }) {
     if (copia && metodo === 'GET') {
       const t = await store.get(`copias/${copia[1]}`);
       return t ? json(JSON.parse(t)) : json({ error: 'No existe' }, 404);
+    }
+
+    // ---- Instagram ----
+    if (ruta.startsWith('instagram')) {
+      const estado = async (extra = {}) => {
+        const conexion = JSON.parse((await store.get('instagram/conexion')) || '{}');
+        const medios = JSON.parse((await store.get('instagram/medios')) || '{"medios":[]}');
+        return json({ estado: estadoPublico(conexion, medios), medios: medios.medios, ...extra });
+      };
+      try {
+        if (ruta === 'instagram' && metodo === 'GET') return estado();
+        if (ruta === 'instagram/conectar' && metodo === 'POST') {
+          let token = '';
+          try { token = (await req.json()).token; } catch {}
+          await conectarInstagram({ store, token, fetchFn });
+          await store.set('instagram/medios', JSON.stringify({ medios: [] }));
+          await sincronizarInstagram({ store, fetchFn });
+          return estado();
+        }
+        if (ruta === 'instagram/sincronizar' && metodo === 'POST') {
+          const r = await sincronizarInstagram({ store, fetchFn, manual: true });
+          return estado({ sinCambios: !!r.sinCambios });
+        }
+        if (ruta === 'instagram/desconectar' && metodo === 'POST') { await desconectarInstagram({ store }); return estado(); }
+      } catch (e) {
+        return json({ error: e.message || 'Error con Instagram' }, e.tokenMalo ? 422 : 502);
+      }
     }
 
     return json({ error: 'No encontrado' }, 404);

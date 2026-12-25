@@ -38,8 +38,10 @@ const store = {
   set: async (k, v) => { await mkdir(CARPETA, { recursive: true }); await writeFile(archivo(k), v); },
   list: async (p) => (await readdir(CARPETA).catch(() => [])).map((f) => decodeURIComponent(f.replace(/\.json$/, ''))).filter((k) => k.startsWith(p)),
 };
+// PANEL_IG_SIMULADO=/ruta/modulo.mjs sustituye a Instagram por un simulador (solo para pruebas)
+const fetchFn = process.env.PANEL_IG_SIMULADO ? (await import(process.env.PANEL_IG_SIMULADO)).default : fetch;
 const apiPanel = crearApi({
-  store, seguro: false,
+  store, seguro: false, fetchFn,
   env: { PANEL_CLAVE_HASH: process.env.PANEL_CLAVE_HASH || hashClave('km0-local'), PANEL_SECRETO: process.env.PANEL_SECRETO || 'secreto-solo-local' },
 });
 

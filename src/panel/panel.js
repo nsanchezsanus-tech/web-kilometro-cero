@@ -48,6 +48,7 @@ let version = 0;
 let vista = location.hash.slice(1) || 'resumen';
 let filtroPlataforma = '';
 let mesVisto = hoyISO().slice(0, 7);
+let instagram = { conectado: false };   // estado de la conexión (sin token)
 
 // ---------- API ----------
 async function api(ruta, opciones = {}) {
@@ -62,8 +63,49 @@ async function cargar() {
   if (!r.ok) return muestraEntrada(r.cuerpo.error || 'No se pudo cargar el panel');
   datos = { piezas: [], ajustes: { objetivoSemanal: 3 }, ...r.cuerpo.datos };
   version = r.cuerpo.version;
+  const ig = await api('instagram');
+  const cambiado = ig.ok && fusionaInstagram(ig.cuerpo);
   muestraApp();
+  if (cambiado) guarda();
 }
+
+// ---------- Instagram ----------
+// El servidor guarda aparte lo que trae de Instagram; aquí se mezcla con tus piezas:
+// actualiza los números de las publicaciones que ya tienes (mismo enlace) y crea una
+// pieza por cada publicación nueva. Si borras una pieza importada, no vuelve.
+const codigoCorto = (url) => String(url || '').match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([^/?#]+)/)?.[1] || null;
+function fusionaInstagram({ estado, medios = [] }) {
+  instagram = estado || { conectado: false };
+  if (!medios.length) return false;
+  datos.instagram ||= { vistos: [] };
+  const vistos = new Set(datos.instagram.vistos);
+  const pubs = datos.piezas.flatMap((pieza) => (pieza.publicaciones || []).filter((p) => p.plataforma === 'instagram'));
+  let cambiado = false;
+  for (const m of medios) {
+    const pub = pubs.find((p) => p.igId === m.id || (m.codigo && codigoCorto(p.url) === m.codigo));
+    if (pub) {
+      const metricas = { ...pub.metricas, ...m.metricas };
+      if (pub.igId !== m.id || JSON.stringify(metricas) !== JSON.stringify(pub.metricas)) {
+        Object.assign(pub, { igId: m.id, url: pub.url || m.url, fecha: pub.fecha || m.fecha, metricas });
+        cambiado = true;
+      }
+    } else if (!vistos.has(m.id)) {
+      datos.piezas.unshift({
+        id: id(), titulo: m.titulo || `Instagram · ${fecha(m.fecha)}`, estado: 'publicado', pilar: '', formato: m.formato,
+        fecha: m.fecha, gancho: '', notas: '', aprendizaje: '', creada: m.fecha, origen: 'instagram',
+        publicaciones: [{ plataforma: 'instagram', fecha: m.fecha, url: m.url, igId: m.id, metricas: m.metricas }],
+      });
+      cambiado = true;
+    }
+    if (!vistos.has(m.id)) { vistos.add(m.id); cambiado = true; }
+  }
+  datos.instagram.vistos = [...vistos];
+  return cambiado;
+}
+const haceCuanto = (iso) => {
+  const min = Math.round((Date.now() - Date.parse(iso)) / 60e3);
+  return min < 2 ? 'ahora mismo' : min < 60 ? `hace ${min} min` : min < 1440 ? `hace ${Math.round(min / 60)} h` : `hace ${Math.round(min / 1440)} días`;
+};
 
 let temporizador, guardando = false, pendiente = false;
 function guarda() {
@@ -178,10 +220,14 @@ function pintaResumen() {
   const proximas = datos.piezas.filter((p) => p.estado !== 'publicado' && p.fecha && p.fecha >= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(0, 6);
   const medidas = pubs.filter((p) => p.puntuacion != null);
   const mejores = [...medidas].sort((a, b) => b.puntuacion - a.puntuacion).slice(0, 3);
+  const sinPilar = datos.piezas.filter((p) => p.estado === 'publicado' && !p.pilar);
   const plataformasAnio = Object.entries(delAnio.reduce((acc, p) => ((acc[p.plataforma] = (acc[p.plataforma] || 0) + 1), acc), {})).sort((a, b) => b[1] - a[1]);
 
   return `
-    <div class="titulo-seccion"><div><h2>Resumen</h2><p>Un día a la vez. Lo que toca esta semana y lo que te dicen los números.</p></div></div>
+    <div class="titulo-seccion"><div><h2>Resumen</h2><p>Un día a la vez. Lo que toca esta semana y lo que te dicen los números.</p></div>
+      ${instagram.conectado
+        ? `<button class="estado-ig${instagram.error ? ' estado-ig--error' : ''}" data-ajustes>${chipPlataforma('instagram')} ${instagram.error ? 'Revisa la conexión' : `@${esc(instagram.usuario)} · ${instagram.ultimaSync ? 'sincronizado ' + haceCuanto(instagram.ultimaSync) : 'sin sincronizar'}`}</button>`
+        : '<button class="estado-ig" data-ajustes>Conecta Instagram para que los números lleguen solos →</button>'}</div>
     <div class="cifras">
       <div class="cifra cifra--negra"><span class="cifra__num">${semana}/${objetivo}</span><span class="cifra__txt">Piezas publicadas esta semana</span>
         <div class="barra-progreso"><i style="width:${Math.min(100, (semana / objetivo) * 100)}%"></i></div></div>
@@ -202,6 +248,9 @@ function pintaResumen() {
         ${mejores.length ? `<div class="lista">${mejores.map((p) => filaPub(p, `${etiquetaVeredicto(p.veredicto)}<span class="fila__meta">${p.puntuacion}</span>`)).join('')}</div>`
           : `<p class="vacio">Con ${MIN_COMPARAR} publicaciones medidas en una plataforma empiezo a compararlas.</p>`}
       </section>
+      ${sinPilar.length ? `<section class="bloque"><h3>Ponles pilar (${sinPilar.length})</h3>
+        <p class="ayuda" style="margin:-4px 0 10px">Sin pilar no puedo decirte qué tema funciona. Un clic en cada una.</p>
+        <div class="lista">${sinPilar.slice(0, 6).map((p) => filaPieza(p, `<span class="fila__meta">${fecha(p.fecha)}</span>`)).join('')}</div></section>` : ''}
       <section class="bloque"><h3>Dónde has publicado en ${anio}</h3>
         ${plataformasAnio.length ? `<div class="lista">${plataformasAnio.map(([pl, n]) => `<div class="fila">${chipPlataforma(pl)}<span class="fila__titulo"></span><span class="fila__meta">${n}</span></div>`).join('')}</div>`
           : '<p class="vacio">Todavía nada publicado este año.</p>'}
@@ -337,7 +386,7 @@ function abreEditor(pieza) {
         <button type="button" class="boton boton--peligro boton--s" data-quitar-pub="${i}">Quitar</button>
       </div>
       <div class="metricas">${Object.entries(METRICAS).map(([k, n]) => `<label class="campo"><span>${n}</span><input type="number" min="0" inputmode="numeric" name="m-${k}" value="${p.metricas?.[k] ?? ''}"></label>`).join('')}</div>
-      <p class="ayuda">Apunta los números a los ${DIAS_PARA_MEDIR} días de publicar (Vistas = reproducciones o alcance; usa siempre el mismo en cada plataforma).</p>
+      <p class="ayuda">${p.igId ? 'Estos números llegan solos desde Instagram cada noche (si los cambias, la próxima sincronización los sobrescribe).' : `Apunta los números a los ${DIAS_PARA_MEDIR} días de publicar (Vistas = reproducciones o alcance; usa siempre el mismo en cada plataforma).`}</p>
     </div>`).join('');
 
   dlg.innerHTML = `<form method="dialog" data-form-pieza>
@@ -368,11 +417,12 @@ function abreEditor(pieza) {
   const lee = () => {
     const f = new FormData(form);
     for (const k of ['titulo', 'estado', 'pilar', 'formato', 'fecha', 'gancho', 'notas', 'aprendizaje']) pieza[k] = (f.get(k) || '').trim();
-    pieza.publicaciones = [...form.querySelectorAll('[data-pub]')].map((el) => {
+    pieza.publicaciones = [...form.querySelectorAll('[data-pub]')].map((el, i) => {
       const v = (n) => el.querySelector(`[name="${n}"]`).value.trim();
-      const metricas = {};
-      for (const k of Object.keys(METRICAS)) { const x = v(`m-${k}`); if (x !== '') metricas[k] = Math.max(0, Number(x)); }
-      return { plataforma: v('plataforma'), fecha: v('fecha'), url: v('url'), metricas };
+      const antes = pieza.publicaciones?.[i] || {};
+      const metricas = { ...antes.metricas };   // conserva datos extra (p. ej. alcance de Instagram)
+      for (const k of Object.keys(METRICAS)) { const x = v(`m-${k}`); if (x !== '') metricas[k] = Math.max(0, Number(x)); else delete metricas[k]; }
+      return { ...antes, plataforma: v('plataforma'), fecha: v('fecha'), url: v('url'), metricas };
     });
   };
   const refresca = () => { $('[data-publicaciones]', dlg).innerHTML = pintaPublicaciones() || '<p class="ayuda">Todavía en ninguna.</p>'; };
@@ -410,6 +460,7 @@ function abreAjustes() {
   dlg.innerHTML = `<form method="dialog" data-form-ajustes>
     <div class="editor__cabeza"><h2>Ajustes</h2><button type="button" class="boton-icono" data-cerrar aria-label="Cerrar">✕</button></div>
     <label class="campo"><span>Objetivo de piezas por semana</span><input type="number" min="1" max="30" name="objetivo" value="${datos.ajustes.objetivoSemanal || 3}"></label>
+    <div class="bloque" style="margin-top:0" data-bloque-ig>${bloqueInstagram()}</div>
     <div class="bloque" style="margin-top:0"><h3>Copias de seguridad</h3>
       <p class="ayuda" style="margin:0 0 10px">Cada día que guardas se hace una copia automática. También puedes descargar todo en un archivo.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="boton boton--borde boton--s" data-exportar>Descargar copia (.json)</button>
@@ -424,6 +475,8 @@ function abreAjustes() {
   });
   dlg.onclick = async (e) => {
     if (e.target === dlg || e.target.closest('[data-cerrar]')) return dlg.close();
+    const accionIg = e.target.closest('[data-ig]')?.dataset.ig;
+    if (accionIg) return accionInstagram(accionIg, dlg);
     if (e.target.closest('[data-salir]')) { await api('salir', { method: 'POST' }); dlg.close(); muestraEntrada(); }
     if (e.target.closest('[data-exportar]')) {
       const a = document.createElement('a');
@@ -445,6 +498,43 @@ function abreAjustes() {
   };
   form.onsubmit = (e) => { e.preventDefault(); datos.ajustes.objetivoSemanal = Math.max(1, +form.objetivo.value || 3); dlg.close(); guarda(); };
   dlg.showModal();
+}
+
+function bloqueInstagram(mensaje = '') {
+  const aviso = mensaje ? `<p class="ayuda ig-mensaje">${esc(mensaje)}</p>` : '';
+  if (!instagram.conectado) return `<h3>Instagram</h3>
+    <p class="ayuda" style="margin:0 0 10px">Pega aquí el token de tu cuenta (Meta for Developers → tu app → Instagram → <em>Generar token</em>). Se guarda solo en el servidor; no vuelve a mostrarse.</p>
+    <label class="campo"><span>Token de acceso</span><input type="password" autocomplete="off" spellcheck="false" data-ig-token placeholder="IGAA…"></label>
+    <button type="button" class="boton boton--s" data-ig="conectar">Conectar y traer mis publicaciones</button>${aviso}`;
+  return `<h3>Instagram</h3>
+    <div class="fila">${chipPlataforma('instagram')}<span class="fila__titulo">@${esc(instagram.usuario)}</span>
+      <span class="fila__meta">${instagram.ultimaSync ? 'Sincronizado ' + haceCuanto(instagram.ultimaSync) : 'Sin sincronizar'}</span></div>
+    ${instagram.error ? `<p class="ayuda" style="color:var(--c-peligro,#b3261e)">${esc(instagram.error)}</p>` : ''}
+    <p class="ayuda" style="margin:8px 0 10px">Cada noche traigo tus últimas 50 publicaciones y sus números. El acceso se renueva solo${instagram.caduca ? ` (válido hasta el ${fecha(instagram.caduca.slice(0, 10))})` : ''}.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="boton boton--s" data-ig="sincronizar">Sincronizar ahora</button>
+    <button type="button" class="boton boton--borde boton--s" data-ig="desconectar">Desconectar</button></div>${aviso}`;
+}
+async function accionInstagram(accion, dlg) {
+  const bloque = $('[data-bloque-ig]', dlg);
+  if (accion === 'desconectar' && !confirm('¿Desconectar Instagram? Tus piezas y números se quedan; solo dejan de actualizarse.')) return;
+  const cuerpo = accion === 'conectar' ? { token: $('[data-ig-token]', bloque).value } : {};
+  bloque.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  bloque.insertAdjacentHTML('beforeend', '<p class="ayuda ig-mensaje">Hablando con Instagram…</p>');
+  // Primero guarda lo pendiente, para que la mezcla parta de lo último
+  clearTimeout(temporizador);
+  if ($('[data-guardado]').textContent === 'Sin guardar…') await envia();
+  const r = await api(`instagram/${accion}`, { method: 'POST', body: JSON.stringify(cuerpo) });
+  let mensaje = '';
+  if (r.ok) {
+    const antes = datos.piezas.length;
+    const cambiado = fusionaInstagram(r.cuerpo);
+    const nuevas = datos.piezas.length - antes;
+    if (cambiado) guarda(); else pinta();
+    mensaje = accion === 'desconectar' ? 'Desconectado.' : r.cuerpo.sinCambios ? 'Ya estaba al día (espera unos minutos entre sincronizaciones).'
+      : `Listo: ${r.cuerpo.medios.length} publicaciones leídas${nuevas ? `, ${nuevas} piezas nuevas (ponles pilar en el Resumen)` : ''}.`;
+  } else if (r.estado === 401) return muestraEntrada('Tu sesión ha caducado.');
+  else { mensaje = r.cuerpo.error || 'No se pudo conectar con Instagram'; const e = await api('instagram'); if (e.ok) instagram = e.cuerpo.estado; }
+  bloque.innerHTML = bloqueInstagram(mensaje);
 }
 
 // ---------- Eventos ----------
